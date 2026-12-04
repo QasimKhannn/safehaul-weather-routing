@@ -6,7 +6,8 @@ Builds what `docs/prd.md` specifies, against `docs/api-contract.md`. Requirement
 
 | Piece | Choice | Why | Free-tier limits that matter |
 |-------|--------|-----|------------------------------|
-| Backend | Django 5 + Django REST Framework | Required by brief; DRF serializers validate input. | — |
+| Backend | Django 5 + Django REST Framework, managed with uv | Required by brief; DRF serializers validate input; uv gives a locked, reproducible install. | — |
+| Quality tooling | Backend: ruff, mypy, pytest. Frontend: ESLint, Prettier, Vitest. CI: GitHub Actions | Standard tools, run on every push, so quality is checked rather than claimed. | GitHub Actions: free for public repos. |
 | Backend cache | Redis via `django-redis`; fallback: Django database cache on local SQLite | Holds weather responses and heatmap grids across gunicorn workers. Redis is a listed bonus in the job description; the fallback means it can't break the app. No models needed. | Render Key Value free instance (or Upstash free). Confirm size and limits in Phase 0. |
 | Frontend | Vite + React + TypeScript (strict) | Required by brief; fast dev and build. | — |
 | Response validation | Zod | Validates API responses against the contract in the frontend. | — |
@@ -37,34 +38,24 @@ Weather notes:
 
 ## 2. Folder structure and ownership
 
-```
-backend/                      Backend agent (except where noted)
-  config/                     Django settings, urls, typed env
-  trips/
-    geocoding.py              HERE geocode
-    routing.py                HERE routes, waypoint fallback (RT-2)
-    checkpoints.py            spacing, positions, ETAs (CP-1..4)
-    weather.py                Open-Meteo client, batching, cache, units
-    risk.py                   thresholds + load rules (RK-*), pure functions
-    ranking.py                summaries + ranking + reason (RC-*), pure functions
-    heatmap.py                corridor grid + 49-hour risk  — Heatmap & Performance agent
-    views.py, serializers.py  endpoints per api-contract.md
-    tests/                    unit tests per module; test_acceptance.py — Reviewer/QA agent
-  requirements.txt
-  Dockerfile                  Deployment agent
-frontend/                     Frontend agent (except where noted)
-  src/
-    api/                      fetch client + Zod schemas mirroring the contract
-    components/               TripForm, RouteSummary, CheckpointPopup, Recommendation
-    map/                      MapView, route + checkpoint layers
-    map/heatmap/              heatmap layer + slider — Heatmap & Performance agent
-    mocks/plan-response.json  contract example, so UI work starts before backend is live
-render.yaml, frontend/vercel.json, README deploy section   Deployment agent
-docs/                         Planner
-```
+The full trees and coding rules are in the root `CLAUDE.md`, which every agent loads. Ownership:
+
+| Path | Owner |
+|------|-------|
+| `backend/` (all except below) | Backend |
+| `backend/trips/domain/grid.py`, `backend/trips/services/heatmap.py` | Heatmap & Performance |
+| `backend/trips/tests/api/test_acceptance.py` | Reviewer/QA |
+| `backend/Dockerfile` | Deployment |
+| `frontend/` (all except below) | Frontend |
+| `frontend/src/features/heatmap/` | Heatmap & Performance |
+| `.github/workflows/ci.yml`, `render.yaml`, `frontend/vercel.json`, README deploy section | Deployment |
+| `CLAUDE.md`, `docs/` | Planner |
+
+Layering:
+- **Backend:** `domain/` (pure logic, no I/O) ← `services/` (APIs and cache) ← `api/` (thin HTTP layer).
+- **Frontend:** feature folders, with `shared/risk.ts` as the one source of risk colours for checkpoints and heatmap.
 
 Rules:
-- `risk.py` and `ranking.py` have no I/O, so they can be tested on their own.
 - API keys live only in backend env vars (NF-4).
 - Reviewer/QA reviews every phase and owns the acceptance tests (PRD section 6).
 
@@ -105,7 +96,7 @@ Each phase ends with Reviewer/QA running the tests and checking "done when".
 
 | # | Phase | Owner | Est. | Done when |
 |---|-------|-------|------|-----------|
-| 0 | Setup: repo scaffold, Django + Vite apps, typed env, HERE key, confirm HERE truck routing and geocoding work on the free plan, create the free Redis instance | Backend, Frontend | 1 h | Both apps run locally; one HERE truck route call returns 3 routes for Denver → Salt Lake City. |
+| 0 | Setup: scaffold both apps per `CLAUDE.md` (uv + ruff + mypy + pytest; pnpm + ESLint + Prettier + Vitest), typed env, CI workflow running all checks, HERE key, confirm HERE truck routing and geocoding work on the free plan, create the free Redis instance | Backend, Frontend, Deployment | 1 h | Both apps run locally; all `CLAUDE.md` commands pass on the empty scaffold, locally and in CI; one HERE truck route call returns 3 routes for Denver → Salt Lake City. |
 | 1 | Risk + ranking logic (`risk.py`, `ranking.py`) with unit tests | Backend | 2 h | All PRD section 6 risk and ranking cases pass, plus every threshold boundary and No Travel / do-not-travel cases. |
 | 2 | Geocoding, routing, checkpoints, ETAs | Backend | 3 h | For a real trip, each route has checkpoints at the chosen spacing including origin and destination, with ETAs that increase and end at the route's arrival time. Tests for the 200-mile / 50-mile case pass. |
 | 3 | Weather by ETA + `POST /api/trips/plan` end to end | Backend | 2 h | Endpoint returns the contract shape for a real trip; errors match the contract table; Open-Meteo call weight per search is logged and fits the quota. |
