@@ -30,6 +30,9 @@ sequenceDiagram
   API->>API: Validate input
   API->>H: Geocode origin and destination
   API->>H: Truck routes, up to 3
+  opt Fewer than 3 routes returned
+    API->>H: Request alternatives via intermediate waypoints
+  end
   API->>API: Place checkpoints, compute ETAs
   API->>C: Look up cached forecasts
   API->>W: Fetch missing forecasts, batched
@@ -38,9 +41,10 @@ sequenceDiagram
   API->>C: Store trip inputs under heatmap_id
   API-->>FE: Routes, checkpoints, recommendation, heatmap_id
 
-  FE->>API: GET /api/trips/heatmap/id
+  FE->>API: GET /api/trips/heatmap/{id}
   API->>C: Read trip inputs
-  API->>W: Fetch 49 hours for corridor grid
+  API->>C: Look up cached forecasts for grid cells
+  API->>W: Fetch missing 49-hour forecasts, batched
   API->>API: Score each cell and hour for the load
   API->>C: Store grid
   API-->>FE: Grid, 49 hours of risk per cell
