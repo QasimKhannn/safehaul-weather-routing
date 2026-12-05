@@ -86,9 +86,9 @@ Load rules (override wind level):
 | RC-1 | Each checkpoint's risk covers the road halfway to the neighbouring checkpoints on either side. |
 | RC-2 | Per route: No Travel miles, Severe miles, High miles, average risk, travel time. |
 | RC-3 | Average risk is distance-weighted, scored Low = 0, Moderate = 1, High = 2, Severe = 3, No Travel = 4. |
-| RC-4 | Rank routes by, in order: fewest No Travel miles, fewest Severe miles, fewest High miles, lowest average risk, shortest travel time. The brief's ranking does not mention No Travel, so "fewest No Travel miles" is our addition; the rest follows the brief's order unchanged. |
-| RC-5 | If every route has No Travel miles, show "Do not travel at this time" and recommend none. |
-| RC-6 | A route with Unknown checkpoints is marked incomplete. |
+| RC-4 | Rank routes by, in order: (1) routes without any No Travel checkpoint before routes with one, then fewest No Travel miles; (2) complete routes before incomplete ones (RC-6), then fewest Unknown miles; (3) fewest Severe miles; (4) fewest High miles; (5) lowest average risk; (6) shortest travel time. Steps 3–6 are the brief's order unchanged. Steps 1–2 are our additions, because the brief's ranking mentions neither No Travel nor missing data. Known danger (No Travel) outranks missing data, so a route through No Travel conditions is never preferred over one without. |
+| RC-5 | If every route has at least one No Travel checkpoint, show "Do not travel at this time" and recommend none. |
+| RC-6 | A route with any Unknown checkpoint is marked incomplete. If every route is incomplete, a warning is shown. Average risk excludes Unknown checkpoints and is null when every checkpoint is Unknown. The route flags "has No Travel" and "incomplete" come from checkpoint risk levels, never from rounded mile totals. |
 | RC-7 | Show a one-line reason for the recommendation, e.g. "Avoids 25 Severe miles; 1 h 50 m longer than Route B." |
 
 ### 4.6 Map and results UI
@@ -132,6 +132,9 @@ Load rules (override wind level):
 - Any load in 55 mph wind → No Travel.
 - Rain 0.25 in/hr → High; rain 1.00 → Severe; rain 1.01 → No Travel.
 - Ranking: Route A (0 Severe, 50 High, 7 h) beats C (0 Severe, 75 High, 6 h), which beats B (25 Severe, 0 High, 5 h).
+- A complete route with 10 Severe miles ranks above an incomplete route with 0 Severe miles.
+- An incomplete route with no No Travel checkpoint ranks above a complete route with 50 No Travel miles.
+- A route whose only No Travel checkpoint covers under 0.05 mi still counts as having No Travel.
 - Moving the heatmap slider makes no network request.
 
 ## 7. Known limitations

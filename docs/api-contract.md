@@ -95,12 +95,12 @@ Geocodes, gets 3 routes, places checkpoints, fetches weather at each checkpoint 
         {
           "index": 8,
           "mile": 200,
-          "coord": [-107.2, 40.5],
+          "coord": [-106.21, 41.59],
           "eta": "2026-12-05T18:20:00Z",
           "forecast_time": "2026-12-05T18:00:00Z",
-          "weather": { "wind_mph": 38.0, "gust_mph": 51.0, "rain_in_hr": 0.15, "snow_in_hr": 0.0 },
-          "risk": "severe",
-          "causes": ["wind_load"]
+          "weather": { "wind_mph": 20.0, "gust_mph": 31.0, "rain_in_hr": 0.30, "snow_in_hr": 0.0 },
+          "risk": "high",
+          "causes": ["rain"]
         }
       ]
     }
@@ -112,16 +112,16 @@ Geocodes, gets 3 routes, places checkpoints, fetches weather at each checkpoint 
 
 Field notes:
 
-- `routes` is sorted by `rank` (1 = best). Ids are `A`, `B`, `C` in rank order. May hold fewer than 3 routes; a warning says so.
+- `routes` is sorted by `rank` (1 = best), per PRD RC-4: routes without No Travel first, then complete before incomplete, then the brief's order. Ids are `A`, `B`, `C` in rank order. May hold fewer than 3 routes; a warning says so.
 - `geometry` is simplified for display.
 - `checkpoints` always include origin (mile 0) and destination (last, at `distance_mi`).
 - `forecast_time` is the forecast hour nearest `eta`.
-- `weather` is `null` and `risk` is `"unknown"` when the forecast is missing.
+- When the forecast is missing: `weather` is `null`, `forecast_time` is `null` and `risk` is `"unknown"`.
 - `causes` lists every factor at the checkpoint's final level. Empty when `risk` is `low` or `unknown`.
-- `summary` miles use the halfway rule (PRD RC-1). `avg_risk` is distance-weighted over known checkpoints, rounded to 2 decimals.
+- `summary` miles use the halfway rule (PRD RC-1). `avg_risk` is distance-weighted over known checkpoints, rounded to 2 decimals, and `null` when every checkpoint is unknown.
 - `worst_checkpoint_index`: highest risk; ties go to the earliest mile. `null` if all are unknown.
 - When `do_not_travel` is `true`, `route_id` is `null` and `reason` explains why. Routes are still returned and ranked.
-- `warnings`: strings, e.g. `"Only 2 routes found."`, `"3 checkpoints have no forecast."`
+- `warnings`: strings, e.g. `"Only 2 routes found."`, `"3 checkpoints have no forecast."`, `"Every route has missing weather data; ranking may be incomplete."`
 
 ## 3. `GET /api/trips/heatmap/{heatmap_id}`
 
@@ -159,13 +159,13 @@ Every non-2xx response has this shape:
 }
 ```
 
-`fields` is present only for `validation_error`.
+`fields` is present for `validation_error` and `geocode_failed`. For `geocode_failed` it names the place that failed, e.g. `{ "destination": "Place not found." }`.
 
 | HTTP | `code` | When |
 |------|--------|------|
 | 400 | `validation_error` | Request body fails the rules above. |
 | 404 | `heatmap_not_found` | Unknown or expired `heatmap_id`. Frontend re-runs the plan. |
-| 422 | `geocode_failed` | Origin or destination not found. `message` names which. |
+| 422 | `geocode_failed` | Origin or destination not found. `fields` names which (`origin`, `destination` or both). |
 | 422 | `no_route` | Routing API found no truck route. |
 | 502 | `upstream_error` | Routing, geocoding or weather API failed or timed out. |
 | 500 | `internal_error` | Anything else. No stack traces in the body. |

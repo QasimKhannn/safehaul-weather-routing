@@ -96,21 +96,23 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  S["Summarise every route:<br/>No Travel, Severe, High miles,<br/>average risk, travel time"] --> D{"Every route has<br/>No Travel miles?"}
+  S["Summarise every route:<br/>No Travel, Unknown, Severe, High miles,<br/>average risk, travel time"] --> D{"Every route has a<br/>No Travel checkpoint?"}
   D -- Yes --> X["Do not travel at this time<br/>no route recommended"]
-  D -- No --> R1["1st: fewest No Travel miles"]
-  R1 -- tie --> R2["2nd: fewest Severe miles"]
-  R2 -- tie --> R3["3rd: fewest High miles"]
-  R3 -- tie --> R4["4th: lowest average risk"]
-  R4 -- tie --> R5["5th: shortest travel time"]
+  D -- No --> R1["1st: no No Travel checkpoint,<br/>then fewest No Travel miles"]
+  R1 -- tie --> R2["2nd: complete weather data,<br/>then fewest Unknown miles"]
+  R2 -- tie --> R3["3rd: fewest Severe miles"]
+  R3 -- tie --> R4["4th: fewest High miles"]
+  R4 -- tie --> R5["5th: lowest average risk"]
+  R5 -- tie --> R6["6th: shortest travel time"]
   R1 --> P["Best route recommended<br/>with a one-line reason"]
   R2 --> P
   R3 --> P
   R4 --> P
   R5 --> P
+  R6 --> P
 ```
 
-Each step only breaks ties left by the step before it. The 1st step is our addition (PRD RC-4); steps 2–5 are the brief's order.
+Each step only breaks ties left by the step before it. Steps 1–2 are our additions (PRD RC-4): known danger first, then missing data. Steps 3–6 are the brief's order.
 
 ## 6. Two weather views on the map
 
