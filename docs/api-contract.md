@@ -113,7 +113,7 @@ Geocodes, gets 3 routes, places checkpoints, fetches weather at each checkpoint 
 Field notes:
 
 - `routes` is sorted by `rank` (1 = best), per PRD RC-4: routes without No Travel first, then complete before incomplete, then the brief's order. Ids are `A`, `B`, `C` in rank order. May hold fewer than 3 routes; a warning says so.
-- `geometry` is simplified for display.
+- `geometry` follows the road the truck drives: the routing API's full polyline, simplified with a tolerance of at most 10 m so lines stay on the road at every zoom level.
 - `checkpoints` always include origin (mile 0) and destination (last, at `distance_mi`).
 - `forecast_time` is the forecast hour nearest `eta`.
 - When the forecast is missing: `weather` is `null`, `forecast_time` is `null` and `risk` is `"unknown"`.

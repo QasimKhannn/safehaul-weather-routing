@@ -101,6 +101,9 @@ Load rules (override wind level):
 | UI-4 | The worst checkpoint per route: mile, ETA, risk and cause. |
 | UI-5 | Show the spacing used, e.g. "Checked every 25 miles". |
 | UI-6 | Loading and error states for every request. |
+| UI-7 | Wind, gusts, rain and snow values carry a weather icon wherever they appear (checkpoint details, timeline, worst checkpoint). |
+| UI-8 | Trip timeline for the selected route: checkpoints in ETA order, each showing time, mile, risk level and its cause with value (e.g. "12:30 PM · mile 210 · High · wind 38 mph"). |
+| UI-9 | A plain-language summary at the top of the results states the recommended route and the main reason in one sentence. A risk legend explains what each level means. |
 
 ### 4.7 Weather heatmap
 

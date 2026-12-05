@@ -1,0 +1,7 @@
+# Store text files with LF in the repo and check them out with LF,
+# so ruff and Prettier line-ending checks agree on Windows and in CI.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.pdf binary
