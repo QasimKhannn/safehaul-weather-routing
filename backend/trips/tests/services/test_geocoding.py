@@ -1,0 +1,109 @@
+import httpx
+import pytest
+
+from trips.services.exceptions import GeocodeFailedError, UpstreamError
+from trips.services.geocoding import geocode, geocode_trip
+from trips.tests.fakes import FakeApis
+
+HOST = "geocode.search.hereapi.com"
+
+
+def test_geocode_returns_label_and_lon_lat() -> None:
+    apis = FakeApis()
+    place = geocode(apis.client(), "Denver, CO", "key")
+    assert place is not None
+    assert place.label == "Denver, CO, United States"
+    assert place.coord == (-104.99202, 39.74001)  # (lon, lat): HERE gives lat/lng
+    assert apis.requests_to(HOST)[0].url.params["q"] == "Denver, CO"
+
+
+def test_geocode_not_found_is_none() -> None:
+    assert geocode(FakeApis().client(), "Qzxqzx Nowhereville 99999", "key") is None
+
+
+@pytest.mark.parametrize(
+    ("origin", "destination", "fields"),
+    [
+        ("Qzxqzx", "Salt Lake City, UT", {"origin": "Place not found."}),
+        ("Denver, CO", "Qzxqzx", {"destination": "Place not found."}),
+        ("Qzxqzx", "Qzxqzx 2", {"origin": "Place not found.", "destination": "Place not found."}),
+    ],
+)
+def test_geocode_trip_names_every_place_not_found(
+    origin: str, destination: str, fields: dict[str, str]
+) -> None:
+    with pytest.raises(GeocodeFailedError) as excinfo:
+        geocode_trip(FakeApis().client(), origin, destination, "key")
+    assert excinfo.value.fields == fields
+
+
+def test_geocode_trip_returns_both_places() -> None:
+    origin, destination = geocode_trip(
+        FakeApis().client(), "Denver, CO", "Salt Lake City, UT", "key"
+    )
+    assert origin.label.startswith("Denver")
+    assert destination.label.startswith("Salt Lake City")
+
+
+@pytest.mark.parametrize(
+    ("failure", "message"),
+    [
+        (500, "returned an error"),
+        (401, "returned an error"),
+        (429, "rate limit"),
+        (httpx.ReadTimeout, "timed out"),
+        (httpx.ConnectError, "Could not reach"),
+    ],
+)
+def test_upstream_failures_raise_upstream_error(
+    failure: int | type[httpx.RequestError], message: str
+) -> None:
+    with pytest.raises(UpstreamError, match=message) as excinfo:
+        geocode(FakeApis(fail={HOST: failure}).client(), "Denver, CO", "secret-key")
+    assert "secret-key" not in str(excinfo.value)
+
+
+def test_unexpected_body_raises_upstream_error() -> None:
+    client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, json={})))
+    with pytest.raises(UpstreamError, match="unexpected response"):
+        geocode(client, "Denver, CO", "key")
+
+
+# --- NF-8: 24 h cache ---------------------------------------------------------------
+
+
+def test_repeat_geocode_is_served_from_cache_by_normalised_query() -> None:
+    apis = FakeApis()
+    first = geocode(apis.client(), "Denver, CO", "key")
+    again = geocode(apis.client(), "  denver,   co ", "key")  # same place, other spacing/case
+    assert again == first
+    assert len(apis.requests_to(HOST)) == 1
+
+
+def test_cached_place_survives_an_upstream_outage() -> None:
+    geocode(FakeApis().client(), "Denver, CO", "key")
+    down = FakeApis(fail={HOST: 503})
+    assert geocode(down.client(), "Denver, CO", "key") is not None
+    assert down.requests_to(HOST) == []
+
+
+def test_not_found_is_not_cached() -> None:
+    apis = FakeApis()
+    geocode(apis.client(), "Qzxqzx Nowhereville 99999", "key")
+    geocode(apis.client(), "Qzxqzx Nowhereville 99999", "key")
+    assert len(apis.requests_to(HOST)) == 2
+
+
+def test_geocode_cache_lasts_24_hours(monkeypatch: pytest.MonkeyPatch) -> None:
+    from django.core.cache import cache
+
+    timeouts: list[float | None] = []
+    real_set = cache.set
+
+    def recording_set(key: str, value: object, timeout: float | None = None) -> None:
+        timeouts.append(timeout)
+        real_set(key, value, timeout=timeout)
+
+    monkeypatch.setattr(cache, "set", recording_set)
+    geocode(FakeApis().client(), "Denver, CO", "key")
+    assert timeouts == [24 * 60 * 60]

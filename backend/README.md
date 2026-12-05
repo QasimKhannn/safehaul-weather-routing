@@ -8,7 +8,7 @@ Requires [uv](https://docs.astral.sh/uv/). From `backend/`:
 
 ```
 uv sync                                   # Python 3.13 + locked dependencies into .venv
-cp .env.example .env                      # then set DJANGO_SECRET_KEY (see comments in the file)
+cp .env.example .env                      # then set DJANGO_SECRET_KEY and HERE_API_KEY
 uv run python manage.py createcachetable  # creates the cache table in db.sqlite3
 uv run python manage.py runserver
 ```
@@ -27,5 +27,6 @@ uv run mypy .
 uv run pytest
 ```
 
-`mypy` loads Django settings (django-stubs plugin), so it needs `DJANGO_SECRET_KEY`: locally
-from `.env`, in CI from a dummy environment variable.
+`mypy` loads Django settings (django-stubs plugin), so it needs `DJANGO_SECRET_KEY` and
+`HERE_API_KEY`: locally from `.env`, in CI from dummy environment variables. Tests never call
+live APIs: they replay recorded responses from `trips/tests/fixtures/`.

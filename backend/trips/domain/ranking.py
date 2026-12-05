@@ -110,30 +110,32 @@ def _rank_key(s: RouteSummary, duration_s: int) -> tuple[float, ...]:
 def _deciding_reason(best: RankedRoute, other: RankedRoute) -> tuple[str, bool] | None:
     """Why `best` ranks above `other`: (text, decided by travel time), or None on a full tie.
 
+    RC-7: the text compares the two routes only, never claims "fewest" or "fastest": a
+    route ranked lower can still beat the winner on a later measure.
     No Travel miles are never the deciding step here: when the best route has No Travel,
     every route does, and RC-5 replaces the recommendation.
     """
     b, o = best.summary, other.summary
-    vs = f"on Route {other.id}"
+    than = f"than Route {other.id}"
     if b.has_no_travel != o.has_no_travel:
         return f"Avoids No Travel conditions (Route {other.id} has a No Travel checkpoint)", False
     if b.incomplete != o.incomplete:
         return f"Complete weather data (Route {other.id} has checkpoints with no forecast)", False
     if b.unknown_mi != o.unknown_mi:
-        text = f"{_format_miles(b.unknown_mi)} vs {_format_miles(o.unknown_mi)} {vs}"
-        return f"Fewest miles with no forecast ({text})", False
+        text = f"{_format_miles(b.unknown_mi)} vs {_format_miles(o.unknown_mi)}"
+        return f"Fewer miles with no forecast {than} ({text})", False
     if b.severe_mi != o.severe_mi:
-        text = f"{_format_miles(b.severe_mi)} vs {_format_miles(o.severe_mi)} {vs}"
-        return f"Fewest Severe miles ({text})", False
+        text = f"{_format_miles(b.severe_mi)} vs {_format_miles(o.severe_mi)}"
+        return f"Fewer Severe miles {than} ({text})", False
     if b.high_mi != o.high_mi:
-        text = f"{_format_miles(b.high_mi)} vs {_format_miles(o.high_mi)} {vs}"
-        return f"Fewest High miles ({text})", False
+        text = f"{_format_miles(b.high_mi)} vs {_format_miles(o.high_mi)}"
+        return f"Fewer High miles {than} ({text})", False
     if b.avg_risk != o.avg_risk:
         other_avg = "unknown" if o.avg_risk is None else f"{o.avg_risk:.2f}"
-        return f"Lowest average risk ({b.avg_risk:.2f} vs {other_avg} {vs})", False
+        return f"Lower average risk {than} ({b.avg_risk:.2f} vs {other_avg})", False
     if best.duration_s != other.duration_s:
         text = f"{_format_duration(best.duration_s)} vs {_format_duration(other.duration_s)}"
-        return f"Shortest travel time ({text} {vs})", True
+        return f"Faster {than} ({text})", True
     return None
 
 

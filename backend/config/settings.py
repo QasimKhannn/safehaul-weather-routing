@@ -7,11 +7,13 @@ DEBUG = env.django_debug
 ALLOWED_HOSTS = env.django_allowed_hosts
 
 INSTALLED_APPS = [
+    "corsheaders",
     "rest_framework",
     "trips",
 ]
 
 MIDDLEWARE = [
+    "corsheaders.middleware.CorsMiddleware",  # before CommonMiddleware, per its docs
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.common.CommonMiddleware",
 ]
@@ -71,7 +73,10 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
     # No django.contrib.auth installed, so there is no AnonymousUser to fall back to.
     "UNAUTHENTICATED_USER": None,
+    "EXCEPTION_HANDLER": "trips.api.errors.exception_handler",
 }
+
+CORS_ALLOWED_ORIGINS = env.cors_allowed_origins
 
 LOGGING = {
     "version": 1,
@@ -80,5 +85,10 @@ LOGGING = {
     "root": {"handlers": ["console"], "level": "INFO"},
     # Django's own default config also logs "django" records; without this, runserver
     # prints each request line twice (once from Django's handler, once from root).
-    "loggers": {"django": {"handlers": ["console"], "level": "INFO", "propagate": False}},
+    "loggers": {
+        "django": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        # httpx logs every request URL at INFO, and HERE URLs carry the API key.
+        "httpx": {"level": "WARNING"},
+        "httpcore": {"level": "WARNING"},
+    },
 }

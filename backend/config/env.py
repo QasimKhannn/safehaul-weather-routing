@@ -17,23 +17,23 @@ class Env(BaseSettings):
     django_secret_key: str = Field(min_length=1, repr=False)
     django_debug: bool = False
     django_allowed_hosts: Annotated[list[str], NoDecode] = Field(default_factory=list)
-    # Optional for now: unset means the SQLite database cache (docs/plan.md section 3).
+    here_api_key: str = Field(min_length=1, repr=False)
+    # Optional: unset means the SQLite database cache (docs/plan.md section 3).
     redis_url: str | None = Field(default=None, repr=False)
-    # Optional until the HERE services land (Phase 2).
-    here_api_key: str | None = Field(default=None, repr=False)
+    cors_allowed_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
 
-    @field_validator("redis_url", "here_api_key", mode="before")
+    @field_validator("redis_url", mode="before")
     @classmethod
     def blank_is_unset(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():
             return None
         return value
 
-    @field_validator("django_allowed_hosts", mode="before")
+    @field_validator("django_allowed_hosts", "cors_allowed_origins", mode="before")
     @classmethod
     def split_comma_list(cls, value: object) -> object:
         if isinstance(value, str):
-            return [host.strip() for host in value.split(",") if host.strip()]
+            return [item.strip() for item in value.split(",") if item.strip()]
         return value
 
 

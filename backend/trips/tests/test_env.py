@@ -28,6 +28,7 @@ def test_invalid_value_error_does_not_echo_the_value(monkeypatch: pytest.MonkeyP
 
 def test_defaults_and_allowed_hosts_parsing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DJANGO_SECRET_KEY", "x")
+    monkeypatch.setenv("HERE_API_KEY", "k")
     monkeypatch.delenv("DJANGO_DEBUG", raising=False)
     monkeypatch.setenv("DJANGO_ALLOWED_HOSTS", " api.example.com, ,localhost ")
     env = load_env(env_file=None)
@@ -36,16 +37,35 @@ def test_defaults_and_allowed_hosts_parsing(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 @pytest.mark.parametrize("value", ["", "   "])
-def test_blank_optional_vars_are_unset(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+def test_blank_redis_url_is_unset(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
     monkeypatch.setenv("DJANGO_SECRET_KEY", "x")
+    monkeypatch.setenv("HERE_API_KEY", "k")
     monkeypatch.setenv("REDIS_URL", value)
-    monkeypatch.setenv("HERE_API_KEY", value)
-    env = load_env(env_file=None)
-    assert env.redis_url is None
-    assert env.here_api_key is None
+    assert load_env(env_file=None).redis_url is None
 
 
-def test_optional_vars_are_read_and_hidden_from_repr(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("value", [None, ""])
+def test_here_api_key_is_required(monkeypatch: pytest.MonkeyPatch, value: str | None) -> None:
+    monkeypatch.setenv("DJANGO_SECRET_KEY", "x")
+    if value is None:
+        monkeypatch.delenv("HERE_API_KEY", raising=False)
+    else:
+        monkeypatch.setenv("HERE_API_KEY", value)
+    with pytest.raises(ImproperlyConfigured, match="HERE_API_KEY"):
+        load_env(env_file=None)
+
+
+def test_cors_origins_are_a_comma_list(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DJANGO_SECRET_KEY", "x")
+    monkeypatch.setenv("HERE_API_KEY", "k")
+    monkeypatch.setenv("CORS_ALLOWED_ORIGINS", "http://localhost:5173, https://app.example")
+    assert load_env(env_file=None).cors_allowed_origins == [
+        "http://localhost:5173",
+        "https://app.example",
+    ]
+
+
+def test_secrets_are_read_and_hidden_from_repr(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DJANGO_SECRET_KEY", "secret-sentinel")
     monkeypatch.setenv("REDIS_URL", "redis://user:pw-sentinel@host:6379")
     monkeypatch.setenv("HERE_API_KEY", "here-sentinel")

@@ -2,7 +2,10 @@
 
 import math
 from dataclasses import dataclass, fields
+from datetime import datetime
 from enum import StrEnum
+
+type Coord = tuple[float, float]  # (lon, lat), GeoJSON order, like the API contract
 
 
 class RiskLevel(StrEnum):
@@ -26,7 +29,7 @@ class Weather:
     """One forecast hour at one point, in mph and in/hr."""
 
     wind_mph: float
-    gust_mph: float
+    gust_mph: float | None  # display only (RK-3), so a missing gust is not a missing forecast
     rain_in_hr: float
     snow_in_hr: float
 
@@ -34,6 +37,8 @@ class Weather:
         # A NaN or negative value would silently fall into some band and be scored as real.
         for field in fields(self):
             value = getattr(self, field.name)
+            if value is None and field.name == "gust_mph":
+                continue
             if not math.isfinite(value) or value < 0:
                 raise ValueError(f"{field.name} must be a finite, non-negative number: {value!r}")
 
@@ -45,8 +50,46 @@ class Risk:
 
 
 @dataclass(frozen=True)
+class Span:
+    """One routing step: polyline points from `start_index` to the next span's start."""
+
+    start_index: int
+    length_m: float
+    duration_s: float
+
+
+@dataclass(frozen=True)
+class RoadRoute:
+    """One route from the routing API, before checkpoints and weather."""
+
+    points: tuple[Coord, ...]  # full decoded polyline
+    spans: tuple[Span, ...]
+    length_m: float
+    duration_s: int
+
+
+@dataclass(frozen=True)
+class CheckpointPosition:
+    mile: float  # distance along the road from the origin
+    coord: Coord
+    eta: datetime  # UTC
+
+
+@dataclass(frozen=True)
+class HourlyForecast:
+    """One location's forecast. `weather[i]` is None when any value for `times[i]` is missing."""
+
+    times: tuple[datetime, ...]  # UTC, ascending, on the hour
+    weather: tuple[Weather | None, ...]
+
+
+@dataclass(frozen=True)
 class Checkpoint:
     mile: float  # distance along the route from the origin
+    coord: Coord
+    eta: datetime  # UTC
+    forecast_time: datetime | None  # forecast hour nearest eta; None when missing (RK-4)
+    weather: Weather | None
     risk: Risk
 
 

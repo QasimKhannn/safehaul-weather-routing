@@ -46,3 +46,10 @@ def test_wind_just_under_25_mph_rounds_to_display_precision_before_scoring() -> 
     )
     assert result.wind_mph == 25.0
     assert assess_risk(result, 10_000).level is RiskLevel.MODERATE
+
+
+def test_weather_from_metric_passes_a_missing_gust_through() -> None:
+    result = weather_from_metric(
+        wind_kmh=40.0, gust_kmh=None, rain_mm=0.0, showers_mm=0.0, snowfall_cm=0.0
+    )
+    assert result == Weather(wind_mph=24.9, gust_mph=None, rain_in_hr=0.0, snow_in_hr=0.0)

@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from datetime import UTC, datetime
 
 import pytest
 
@@ -20,8 +21,22 @@ UNK = RiskLevel.UNKNOWN
 HOUR = 3600
 
 
+DEPARTURE = datetime(2026, 12, 5, 15, tzinfo=UTC)
+
+
 def checkpoints(*points: tuple[float, RiskLevel]) -> tuple[Checkpoint, ...]:
-    return tuple(Checkpoint(mile=mile, risk=Risk(level, ())) for mile, level in points)
+    """Ranking reads only mile and risk; the other fields are filler."""
+    return tuple(
+        Checkpoint(
+            mile=mile,
+            coord=(0.0, 0.0),
+            eta=DEPARTURE,
+            forecast_time=None,
+            weather=None,
+            risk=Risk(level, ()),
+        )
+        for mile, level in points
+    )
 
 
 def route(levels: Sequence[RiskLevel], spacing: float, duration_s: int) -> RouteToRank:
@@ -318,7 +333,7 @@ def test_all_incomplete_ranks_by_rc4_and_warns() -> None:
     )
     assert ranking.recommendation.route_id == "A"
     assert ranking.recommendation.reason == (
-        "Fewest Severe miles (0 vs 25 on Route B), but 8 h longer."
+        "Fewer Severe miles than Route B (0 vs 25), but 8 h longer."
     )
 
 
@@ -330,7 +345,7 @@ def test_incomplete_routes_differing_only_in_unknown_miles() -> None:
         assert routes[ranking.routes[0].input_index] is fewer_unknown
         assert [r.summary.unknown_mi for r in ranking.routes] == [25, 50]
         assert ranking.recommendation.reason == (
-            "Fewest miles with no forecast (25 vs 50 on Route B)."
+            "Fewer miles with no forecast than Route B (25 vs 50)."
         )
 
 
@@ -442,22 +457,22 @@ def test_unknown_only_route_does_not_trigger_do_not_travel() -> None:
         ),
         pytest.param(
             [route([LOW, HIGH, LOW], 50, 7 * HOUR), route([SEV, LOW, LOW], 50, 5 * HOUR + 600)],
-            "Fewest Severe miles (0 vs 25 on Route B), but 1 h 50 m longer.",
+            "Fewer Severe miles than Route B (0 vs 25), but 1 h 50 m longer.",
             id="severe-slower-matches-prd-example",
         ),
         pytest.param(
             [route([HIGH, LOW], 50, 5 * HOUR), route([HIGH, HIGH], 50, 6 * HOUR)],
-            "Fewest High miles (25 vs 50 on Route B).",
+            "Fewer High miles than Route B (25 vs 50).",
             id="high-faster-no-time-clause",
         ),
         pytest.param(
             [route([LOW, MOD, LOW], 50, 5 * HOUR + 1800), route([MOD, MOD, LOW], 50, 5 * HOUR)],
-            "Lowest average risk (0.50 vs 0.75 on Route B), but 30 m longer.",
+            "Lower average risk than Route B (0.50 vs 0.75), but 30 m longer.",
             id="average-risk",
         ),
         pytest.param(
             [route([LOW, LOW], 50, 5 * HOUR), route([LOW, LOW], 50, 6 * HOUR + 900)],
-            "Shortest travel time (5 h vs 6 h 15 m on Route B).",
+            "Faster than Route B (5 h vs 6 h 15 m).",
             id="travel-time",
         ),
         pytest.param(
@@ -469,3 +484,22 @@ def test_unknown_only_route_does_not_trigger_do_not_travel() -> None:
 )
 def test_recommendation_reason(routes: list[RouteToRank], reason: str) -> None:
     assert rank_routes(routes).recommendation.reason == reason
+
+
+def test_reason_compares_with_runner_up_only_when_a_third_route_is_faster() -> None:
+    winner = route([LOW, LOW], 50, 8 * HOUR + 4 * 60)
+    runner_up = route([LOW, LOW], 50, 10 * HOUR + 7 * 60)
+    fastest_but_severe = route([SEV, LOW], 50, 6 * HOUR)
+    ranking = rank_routes([fastest_but_severe, runner_up, winner])
+    assert [r.input_index for r in ranking.routes] == [2, 1, 0]
+    # Route C is the fastest, so the reason must not claim the winner is.
+    assert ranking.recommendation.reason == "Faster than Route B (8 h 4 m vs 10 h 7 m)."
+
+
+def test_reason_names_no_superlative_when_a_third_route_has_fewer_high_miles() -> None:
+    winner = route([HIGH, LOW, LOW], 50, 5 * HOUR)  # 25 High (an end covers half)
+    runner_up = route([HIGH, HIGH, LOW], 50, 5 * HOUR)  # 75 High
+    fewest_high_but_severe = route([SEV, LOW, LOW], 50, 5 * HOUR)  # 0 High, 25 Severe
+    ranking = rank_routes([fewest_high_but_severe, runner_up, winner])
+    assert [r.input_index for r in ranking.routes] == [2, 1, 0]
+    assert ranking.recommendation.reason == "Fewer High miles than Route B (25 vs 75)."

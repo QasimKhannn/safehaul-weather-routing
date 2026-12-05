@@ -1,0 +1,1 @@
+{"host": "geocode.search.hereapi.com", "path": "/v1/geocode", "params": {"q": "Qzxqzx Nowhereville 99999", "limit": "1"}, "status": 200, "body": {"items": []}}

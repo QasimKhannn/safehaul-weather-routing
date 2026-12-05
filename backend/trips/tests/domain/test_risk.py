@@ -177,6 +177,11 @@ def test_weather_rejects_negative_or_non_finite_values(bad: dict[str, float]) ->
         weather(**bad)
 
 
+def test_missing_gust_is_valid_and_scored_on_the_other_values() -> None:
+    reading = Weather(wind_mph=50, gust_mph=None, rain_in_hr=0, snow_in_hr=0)
+    assert assess_risk(reading, 20_000).level is SEV
+
+
 @pytest.mark.parametrize(
     ("level", "score"),
     [(LOW, 0), (MOD, 1), (HIGH, 2), (SEV, 3), (NT, 4), (RiskLevel.UNKNOWN, None)],
