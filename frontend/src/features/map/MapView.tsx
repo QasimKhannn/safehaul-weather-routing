@@ -17,6 +17,7 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&ur
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Checkpoint, Route } from '../../api/schemas'
+import { HeatmapOverlay } from '../heatmap/HeatmapOverlay'
 import {
   ROUTE_OTHER_COLOR,
   ROUTE_RECOMMENDED_CASING,
@@ -56,6 +57,10 @@ interface MapViewProps {
    * and checkpoint details show as a card across the map instead of a popup that cannot fit.
    */
   compact: boolean
+  /** The plan's heatmap, fetched once and drawn under the routes (HM-1..4). */
+  heatmapId: string | null
+  /** The heatmap expired: run the last search again. */
+  onHeatmapExpired: () => void
 }
 
 function addRouteLayers(map: MapLibreMap) {
@@ -147,6 +152,8 @@ export function MapView({
   onSelectCheckpoint,
   loading,
   compact,
+  heatmapId,
+  onHeatmapExpired,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
@@ -309,6 +316,15 @@ export function MapView({
         >
           The map couldn’t load. Route results in the panel are still accurate.
         </Alert>
+      )}
+      {routes.length > 0 && heatmapId && (
+        <HeatmapOverlay
+          key={heatmapId}
+          mapRef={mapRef}
+          mapReady={mapReady}
+          heatmapId={heatmapId}
+          onExpired={onHeatmapExpired}
+        />
       )}
       {routes.length > 0 && !(compact && selectedCheckpoint) && <MapLegend />}
       {selectedCheckpoint && selectedRouteId && compact && (

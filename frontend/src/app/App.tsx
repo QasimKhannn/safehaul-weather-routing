@@ -1,4 +1,3 @@
-import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Divider from '@mui/material/Divider'
 import Stack from '@mui/material/Stack'
@@ -12,26 +11,9 @@ import { useRouteSelection } from '../features/results/useRouteSelection'
 import { placeRequestError } from '../features/trip-form/requestErrors'
 import { TripForm } from '../features/trip-form/TripForm'
 import { usePlanTrip } from '../features/trip-form/usePlanTrip'
-import { useServerWake } from './useServerWake'
+import { ServerWakeNotice } from './ServerWakeNotice'
 
 const PANEL_WIDTH = 440
-
-function ServerWakeNotice() {
-  const wake = useServerWake()
-  if (wake === 'waking') {
-    return (
-      <Alert severity="info">Waking the server. The first search can take up to a minute.</Alert>
-    )
-  }
-  if (wake === 'unreachable') {
-    return (
-      <Alert severity="warning">
-        Can’t reach the server right now. You can still try a search.
-      </Alert>
-    )
-  }
-  return null
-}
 
 export function App() {
   const theme = useTheme()
@@ -89,6 +71,10 @@ export function App() {
           onSelectCheckpoint={selectCheckpoint}
           loading={loading}
           compact={isNarrow}
+          heatmapId={plan?.heatmap_id ?? null}
+          onHeatmapExpired={() => {
+            if (state.status !== 'idle') void submit(state.request)
+          }}
         />
       </Box>
 
@@ -111,7 +97,7 @@ export function App() {
               Pick the safest route for your departure time and load.
             </Typography>
           </Box>
-          <ServerWakeNotice />
+          <ServerWakeNotice serverAnswered={plan !== null} />
           <TripForm
             onSubmit={(request) => void submit(request)}
             loading={loading}
