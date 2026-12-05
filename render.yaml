@@ -1,0 +1,28 @@
+# Render Blueprint for the SafeHaul API (docs/plan.md §1 Hosting).
+# Secrets are entered in the Render dashboard (sync: false); none are stored here.
+services:
+  - type: web
+    name: safehaul-api
+    runtime: docker
+    region: oregon # same region as the Upstash Redis instance
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    buildFilter:
+      paths:
+        - backend/**
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "false"
+      # Leading dot matches any *.onrender.com host, so the service URL needs no manual step.
+      - key: DJANGO_ALLOWED_HOSTS
+        value: .onrender.com
+      - key: HERE_API_KEY
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false

@@ -6,6 +6,10 @@ SECRET_KEY = env.django_secret_key
 DEBUG = env.django_debug
 ALLOWED_HOSTS = env.django_allowed_hosts
 
+# Render terminates TLS at its proxy and forwards plain HTTP with this header. No
+# SECURE_SSL_REDIRECT: Render already redirects HTTP to HTTPS, and its health check is plain HTTP.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
 INSTALLED_APPS = [
     "corsheaders",
     "rest_framework",
@@ -31,6 +35,7 @@ DATABASES = {
 }
 
 DATABASE_CACHE_TABLE = "safehaul_cache"
+DATABASE_CACHE_MAX_ENTRIES = 20_000
 REDIS_SOCKET_TIMEOUT_S = 2
 
 
@@ -53,6 +58,10 @@ def build_caches(redis_url: str | None) -> dict[str, dict[str, Any]]:
         "default": {
             "BACKEND": "django.core.cache.backends.db.DatabaseCache",
             "LOCATION": DATABASE_CACHE_TABLE,
+            # Django's default of 300 entries culls a third of the table when exceeded; one
+            # heatmap caches ~3 weather days per cell (up to ~900), which would evict the
+            # plan inputs it was built from.
+            "OPTIONS": {"MAX_ENTRIES": DATABASE_CACHE_MAX_ENTRIES},
         }
     }
 
