@@ -31,7 +31,8 @@ def get_json(client: httpx.Client, url: str, params: dict[str, Any], service: st
         raise UpstreamError(f"Could not reach the {service} service. Try again.") from None
 
     if response.status_code == 429:
-        logger.warning("%s rate limit reached (429)", service)
+        # The body says which limit was hit (minute, hour or day); it never holds the URL.
+        logger.warning("%s rate limit reached (429): %.200s", service, response.text)
         raise UpstreamError(f"The {service} service is busy (rate limit). Try again shortly.")
     if response.status_code >= 400:
         logger.warning("%s answered HTTP %d", service, response.status_code)
