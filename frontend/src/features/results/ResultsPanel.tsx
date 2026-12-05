@@ -4,9 +4,10 @@ import Skeleton from '@mui/material/Skeleton'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import type { PlanResponse } from '../../api/schemas'
-import { CheckpointList } from './CheckpointList'
 import { Recommendation } from './Recommendation'
+import { RiskLegend } from './RiskLegend'
 import { RouteCard } from './RouteCard'
+import { TripTimeline } from './TripTimeline'
 import type { RouteSelection } from './useRouteSelection'
 
 interface ResultsPanelProps {
@@ -71,6 +72,7 @@ export function ResultsPanel({
       {plan && (
         <Stack spacing={2} sx={{ opacity: loading ? 0.5 : 1, transition: 'opacity 150ms' }}>
           <Recommendation plan={plan} />
+          <RiskLegend />
           {plan.routes.length === 0 ? (
             <Typography color="text.secondary">No routes came back for this trip.</Typography>
           ) : (
@@ -93,8 +95,7 @@ export function ResultsPanel({
             </Stack>
           )}
           {selectedRoute && (
-            <CheckpointList
-              key={selectedRoute.id}
+            <TripTimeline
               route={selectedRoute}
               selectedIndex={selection.checkpointIndex}
               onSelect={(index) => {

@@ -130,6 +130,29 @@ describe('checkpointSchema', () => {
     const bad = { ...unknownCheckpoint, weather, risk: 'low' }
     expect(checkpointSchema.safeParse(bad).success).toBe(false)
   })
+
+  it('accepts a scored checkpoint whose gust value alone is missing', () => {
+    const scored = {
+      ...unknownCheckpoint,
+      forecast_time: '2026-12-05T20:00:00Z',
+      weather: { ...weather, wind_mph: 28.0, gust_mph: null },
+      risk: 'moderate',
+      causes: ['wind'],
+    }
+    const parsed = checkpointSchema.safeParse(scored)
+    expect(parsed.success).toBe(true)
+    expect(parsed.data?.weather?.gust_mph).toBeNull()
+  })
+
+  it('still requires sustained wind, rain and snow', () => {
+    const bad = {
+      ...unknownCheckpoint,
+      forecast_time: '2026-12-05T20:00:00Z',
+      weather: { ...weather, wind_mph: null },
+      risk: 'low',
+    }
+    expect(checkpointSchema.safeParse(bad).success).toBe(false)
+  })
 })
 
 describe('mock plan response', () => {

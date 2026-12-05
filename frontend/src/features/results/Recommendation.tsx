@@ -4,20 +4,24 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import type { PlanResponse } from '../../api/schemas'
 import { formatDateTime, formatPounds } from '../../shared/format'
+import { summaryLine } from './planSummary'
 
 interface RecommendationProps {
   plan: PlanResponse
 }
 
-/** The recommended route and why (RC-5, RC-7), the spacing used (UI-5) and any warnings. */
+/**
+ * The summary line built on the server's reason (UI-9, RC-5, RC-7), the spacing used (UI-5)
+ * and any warnings.
+ */
 export function Recommendation({ plan }: RecommendationProps) {
   const { recommendation, query, warnings } = plan
+  const summary = summaryLine(recommendation)
   return (
     <Stack spacing={1.5}>
       {recommendation.do_not_travel || recommendation.route_id === null ? (
         <Alert severity="error" variant="filled">
-          <AlertTitle sx={{ fontWeight: 700 }}>Do not travel at this time</AlertTitle>
-          {recommendation.reason}
+          <AlertTitle sx={{ fontWeight: 700, mb: 0 }}>{summary}</AlertTitle>
         </Alert>
       ) : (
         <Alert
@@ -25,10 +29,7 @@ export function Recommendation({ plan }: RecommendationProps) {
           icon={false}
           sx={{ bgcolor: 'primary.main', color: 'primary.contrastText' }}
         >
-          <AlertTitle sx={{ fontWeight: 700, fontSize: '1.0625rem', mb: 0.25 }}>
-            Take Route {recommendation.route_id}
-          </AlertTitle>
-          {recommendation.reason}
+          <AlertTitle sx={{ fontWeight: 700, fontSize: '1.0625rem', mb: 0 }}>{summary}</AlertTitle>
         </Alert>
       )}
       <Typography variant="body2" color="text.secondary">

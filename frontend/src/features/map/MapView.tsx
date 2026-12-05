@@ -21,6 +21,7 @@ import {
   ROUTE_OTHER_COLOR,
   ROUTE_RECOMMENDED_CASING,
   ROUTE_SELECTED_COLOR,
+  theme as appTheme,
 } from '../../theme/theme'
 import { CheckpointDetails } from './CheckpointDetails'
 import { MapLegend } from './MapLegend'
@@ -58,6 +59,9 @@ interface MapViewProps {
 }
 
 function addRouteLayers(map: MapLibreMap) {
+  // Map layers live outside React, so they read the app theme object directly.
+  const { paper } = appTheme.palette.background
+  const ink = appTheme.palette.text.primary
   map.addSource(ROUTES_SOURCE, { type: 'geojson', data: emptyCollection() })
   map.addSource(CHECKPOINTS_SOURCE, { type: 'geojson', data: emptyCollection() })
   // Expressions are written inline so MapLibre's types can check each one in place.
@@ -75,7 +79,7 @@ function addRouteLayers(map: MapLibreMap) {
         'case',
         ['boolean', ['get', 'recommended'], false],
         ROUTE_RECOMMENDED_CASING,
-        '#FFFFFF',
+        paper,
       ],
       'line-width': ['case', ['boolean', ['get', 'selected'], false], 11, 9],
     },
@@ -116,7 +120,7 @@ function addRouteLayers(map: MapLibreMap) {
     },
     paint: {
       'text-color': ROUTE_RECOMMENDED_CASING,
-      'text-halo-color': '#FFFFFF',
+      'text-halo-color': paper,
       'text-halo-width': 2,
     },
   })
@@ -127,12 +131,7 @@ function addRouteLayers(map: MapLibreMap) {
     paint: {
       'circle-color': ['get', 'color'],
       'circle-radius': ['case', ['boolean', ['get', 'selected'], false], 9, 6],
-      'circle-stroke-color': [
-        'case',
-        ['boolean', ['get', 'selected'], false],
-        '#1E2A32',
-        '#FFFFFF',
-      ],
+      'circle-stroke-color': ['case', ['boolean', ['get', 'selected'], false], ink, paper],
       'circle-stroke-width': ['case', ['boolean', ['get', 'selected'], false], 3, 2],
     },
   })
@@ -268,12 +267,17 @@ export function MapView({
         offset: popupOffset,
         maxWidth: '300px',
         closeOnClick: false,
+        // Keep focus where the user chose the checkpoint (e.g. the trip timeline), not in the map.
+        focusAfterOpen: false,
       }).setDOMContent(popupNode)
       popupRef.current.on('close', () => {
         handlePopupClosed()
       })
     }
-    popupRef.current.setLngLat(selectedCheckpoint.coord).addTo(map)
+    popupRef.current.setLngLat(selectedCheckpoint.coord)
+    // addTo() on an open popup removes it first, firing 'close', which would clear the selection
+    // just made. An open popup only needs to move.
+    if (!popupRef.current.isOpen()) popupRef.current.addTo(map)
     if (!map.getBounds().contains(selectedCheckpoint.coord)) {
       map.easeTo({ center: selectedCheckpoint.coord })
     }

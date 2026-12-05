@@ -29,7 +29,9 @@ describe('distance and units', () => {
   })
 
   it('rounds wind to whole mph and precipitation to hundredths', () => {
-    expect(formatMph(38.6)).toBe('39 mph')
+    expect(formatMph(38.6)).toBe('38.6 mph')
+    expect(formatMph(34.6)).toBe('34.6 mph')
+    expect(formatMph(20)).toBe('20.0 mph')
     expect(formatInchesPerHour(0.1)).toBe('0.10 in/hr')
     expect(formatPounds(42000)).toBe('42,000 lb')
   })

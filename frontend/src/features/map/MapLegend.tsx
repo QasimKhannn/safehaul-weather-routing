@@ -1,5 +1,6 @@
 import Box from '@mui/material/Box'
 import Paper from '@mui/material/Paper'
+import { alpha } from '@mui/material/styles'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { RISK_LEVELS, RISK_STYLES } from '../../shared/risk'
@@ -62,14 +63,14 @@ export function MapLegend() {
         {RISK_LEVELS.map((risk) => (
           <Stack key={risk} direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
             <Box
-              sx={{
+              sx={(theme) => ({
                 width: 12,
                 height: 12,
                 borderRadius: '50%',
                 bgcolor: RISK_STYLES[risk].color,
-                border: '2px solid #FFFFFF',
-                boxShadow: '0 0 0 1px rgba(30,42,50,0.25)',
-              }}
+                border: `2px solid ${theme.palette.background.paper}`,
+                boxShadow: `0 0 0 1px ${alpha(theme.palette.text.primary, 0.25)}`,
+              })}
             />
             <Typography variant="body2">{RISK_STYLES[risk].label}</Typography>
           </Stack>

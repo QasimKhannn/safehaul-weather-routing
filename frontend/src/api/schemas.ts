@@ -30,7 +30,8 @@ const placeSchema = z.object({ label: z.string(), coord: coordSchema })
 
 export const weatherSchema = z.object({
   wind_mph: z.number(),
-  gust_mph: z.number(),
+  /** Null when only the gust value is missing; gusts are display-only (PRD RK-3). */
+  gust_mph: z.number().nullable(),
   rain_in_hr: z.number(),
   snow_in_hr: z.number(),
 })

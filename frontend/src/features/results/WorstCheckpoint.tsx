@@ -1,10 +1,12 @@
 import Button from '@mui/material/Button'
+import { Fragment } from 'react'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import type { Checkpoint } from '../../api/schemas'
 import { RiskChip } from '../../shared/components/RiskChip'
+import { WeatherReading } from '../../shared/components/WeatherReading'
 import { formatMileMarker, formatTime } from '../../shared/format'
-import { describeCauses } from '../../shared/risk'
+import { causeReadings } from '../../shared/weather'
 
 interface WorstCheckpointProps {
   checkpoint: Checkpoint | null
@@ -20,7 +22,7 @@ export function WorstCheckpoint({ checkpoint, onShow }: WorstCheckpointProps) {
       </Typography>
     )
   }
-  const causes = describeCauses(checkpoint.causes)
+  const readings = causeReadings(checkpoint.causes, checkpoint.weather)
   return (
     <Stack
       direction="row"
@@ -42,9 +44,15 @@ export function WorstCheckpoint({ checkpoint, onShow }: WorstCheckpointProps) {
             {formatMileMarker(checkpoint.mile)}, {formatTime(checkpoint.eta)}
           </Typography>
         </Stack>
-        {causes && (
+        {readings.length > 0 && (
           <Typography variant="body2" color="text.secondary">
-            Cause: {causes}
+            Cause:{' '}
+            {readings.map((reading, i) => (
+              <Fragment key={reading.text}>
+                {i > 0 && '; '}
+                <WeatherReading {...reading} />
+              </Fragment>
+            ))}
           </Typography>
         )}
       </Stack>

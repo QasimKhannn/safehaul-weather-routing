@@ -4,13 +4,14 @@ import { createTheme } from '@mui/material/styles'
 // Risk colours are kept out of the chrome (see shared/risk.ts) so they only ever mean risk.
 export const ROUTE_SELECTED_COLOR = '#1D4F91'
 export const ROUTE_OTHER_COLOR = '#7D8A94'
+const INK = '#1E2A32'
 /** Dark outline that marks the recommended route on the map, whichever route is selected. */
-export const ROUTE_RECOMMENDED_CASING = '#1E2A32'
+export const ROUTE_RECOMMENDED_CASING = INK
 
 export const theme = createTheme({
   palette: {
     primary: { main: ROUTE_SELECTED_COLOR, contrastText: '#FFFFFF' },
-    text: { primary: '#1E2A32', secondary: '#4F5D67' },
+    text: { primary: INK, secondary: '#4F5D67' },
     background: { default: '#EEF1F3', paper: '#FFFFFF' },
     divider: '#D5DBDF',
   },

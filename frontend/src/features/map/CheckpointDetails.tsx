@@ -3,8 +3,10 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import type { Checkpoint } from '../../api/schemas'
 import { RiskChip } from '../../shared/components/RiskChip'
-import { formatInchesPerHour, formatMileMarker, formatMph, formatTime } from '../../shared/format'
+import { WeatherIcon } from '../../shared/components/WeatherReading'
+import { formatMileMarker, formatTime } from '../../shared/format'
 import { describeCauses } from '../../shared/risk'
+import { formatMeasure, MEASURE_LABELS, type WeatherMeasure } from '../../shared/weather'
 
 interface CheckpointDetailsProps {
   routeId: string
@@ -13,13 +15,41 @@ interface CheckpointDetailsProps {
   dense?: boolean
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+const MEASURES: readonly WeatherMeasure[] = ['wind', 'gusts', 'rain', 'snow']
+
+function Row({
+  label,
+  value,
+  measure,
+  fullWidth = false,
+}: {
+  label: string
+  value: string
+  measure?: WeatherMeasure
+  /** In the dense grid, spread the value over the remaining columns so times never wrap. */
+  fullWidth?: boolean
+}) {
   return (
     <>
-      <Typography variant="body2" color="text.secondary" component="dt">
+      <Typography
+        variant="body2"
+        color="text.secondary"
+        component="dt"
+        sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
+      >
+        {measure && <WeatherIcon measure={measure} />}
         {label}
       </Typography>
-      <Typography variant="body2" component="dd" sx={{ m: 0, fontWeight: 600, textAlign: 'right' }}>
+      <Typography
+        variant="body2"
+        component="dd"
+        sx={{
+          m: 0,
+          fontWeight: 600,
+          textAlign: 'right',
+          gridColumn: fullWidth ? '2 / -1' : undefined,
+        }}
+      >
         {value}
       </Typography>
     </>
@@ -58,14 +88,22 @@ export function CheckpointDetails({ routeId, checkpoint, dense = false }: Checkp
           rowGap: 0.25,
         }}
       >
-        <Row label="Arrives" value={formatTime(checkpoint.eta)} />
+        <Row label="Arrives" value={formatTime(checkpoint.eta)} fullWidth={dense} />
         {weather && checkpoint.forecast_time !== null && (
           <>
-            <Row label="Forecast for" value={formatTime(checkpoint.forecast_time)} />
-            <Row label="Wind" value={formatMph(weather.wind_mph)} />
-            <Row label="Gusts" value={formatMph(weather.gust_mph)} />
-            <Row label="Rain" value={formatInchesPerHour(weather.rain_in_hr)} />
-            <Row label="Snow" value={formatInchesPerHour(weather.snow_in_hr)} />
+            <Row
+              label="Forecast for"
+              value={formatTime(checkpoint.forecast_time)}
+              fullWidth={dense}
+            />
+            {MEASURES.map((measure) => (
+              <Row
+                key={measure}
+                label={MEASURE_LABELS[measure]}
+                value={formatMeasure(measure, weather)}
+                measure={measure}
+              />
+            ))}
           </>
         )}
       </Box>

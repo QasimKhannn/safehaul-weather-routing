@@ -44,8 +44,9 @@ export function formatMileMarker(mile: number): string {
   return `Mile ${Number.isInteger(mile) ? mile : mile.toFixed(1)}`
 }
 
+/** "34.6 mph". One decimal, so 34.6 never reads as 35 next to a level whose band starts at 35. */
 export function formatMph(mph: number): string {
-  return `${Math.round(mph)} mph`
+  return `${mph.toFixed(1)} mph`
 }
 
 export function formatInchesPerHour(inches: number): string {
