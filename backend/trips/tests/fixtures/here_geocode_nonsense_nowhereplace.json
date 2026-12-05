@@ -1,0 +1,47 @@
+{
+ "host": "geocode.search.hereapi.com",
+ "path": "/v1/geocode",
+ "params": {
+  "q": "Qxzqxz Nowhereplace",
+  "limit": 1
+ },
+ "status": 200,
+ "body": {
+  "items": [
+   {
+    "title": "Nowhere Pl, Edina, MO 63537, United States",
+    "id": "here:af:streetsection:M3uMrzKd9utxpbQdpa6J8B",
+    "resultType": "street",
+    "address": {
+     "label": "Nowhere Pl, Edina, MO 63537, United States",
+     "countryCode": "USA",
+     "countryName": "United States",
+     "stateCode": "MO",
+     "state": "Missouri",
+     "county": "Knox",
+     "city": "Edina",
+     "street": "Nowhere Pl",
+     "postalCode": "63537"
+    },
+    "position": {
+     "lat": 40.08831,
+     "lng": -92.18903
+    },
+    "mapView": {
+     "west": -92.18908,
+     "south": 40.08109,
+     "east": -92.18898,
+     "north": 40.09553
+    },
+    "scoring": {
+     "queryScore": 0.67,
+     "fieldScore": {
+      "streets": [
+       1.0
+      ]
+     }
+    }
+   }
+  ]
+ }
+}

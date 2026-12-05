@@ -211,6 +211,16 @@ def test_geocode_failed_names_the_field(client: Client, apis: FakeApis) -> None:
     }
 
 
+def test_weakly_matched_place_is_geocode_failed(client: Client, apis: FakeApis) -> None:
+    # IN-5: HERE fuzzy-matches this to "Nowhere Pl, Edina, MO" with queryScore 0.67.
+    response = post(client, {**VALID, "origin": "Qxzqxz Nowhereplace"})
+    assert response.status_code == 422
+    error = response.json()["error"]
+    assert error["code"] == "geocode_failed"
+    assert error["fields"] == {"origin": "Place not found."}
+    assert apis.requests_to("router.hereapi.com") == []  # no trip is planned
+
+
 def test_no_route(client: Client, apis: FakeApis) -> None:
     def empty(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json={"routes": []})

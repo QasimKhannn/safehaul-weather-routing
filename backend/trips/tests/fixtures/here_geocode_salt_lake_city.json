@@ -1,1 +1,46 @@
-{"host": "geocode.search.hereapi.com", "path": "/v1/geocode", "params": {"q": "Salt Lake City, UT", "limit": "1"}, "status": 200, "body": {"items": [{"title": "Salt Lake City, UT, United States", "id": "here:cm:namedplace:21035628", "resultType": "locality", "localityType": "city", "address": {"label": "Salt Lake City, UT, United States", "countryCode": "USA", "countryName": "United States", "stateCode": "UT", "state": "Utah", "county": "Salt Lake", "city": "Salt Lake City", "postalCode": "84111"}, "position": {"lat": 40.76031, "lng": -111.88822}, "mapView": {"west": -112.1013, "south": 40.69989, "east": -111.73948, "north": 40.85295}, "scoring": {"queryScore": 1.0, "fieldScore": {"state": 1.0, "city": 1.0}}}]}}
+{
+ "host": "geocode.search.hereapi.com",
+ "path": "/v1/geocode",
+ "params": {
+  "q": "Salt Lake City, UT",
+  "limit": 1
+ },
+ "status": 200,
+ "body": {
+  "items": [
+   {
+    "title": "Salt Lake City, UT, United States",
+    "id": "here:cm:namedplace:21035628",
+    "resultType": "locality",
+    "localityType": "city",
+    "address": {
+     "label": "Salt Lake City, UT, United States",
+     "countryCode": "USA",
+     "countryName": "United States",
+     "stateCode": "UT",
+     "state": "Utah",
+     "county": "Salt Lake",
+     "city": "Salt Lake City",
+     "postalCode": "84111"
+    },
+    "position": {
+     "lat": 40.76031,
+     "lng": -111.88822
+    },
+    "mapView": {
+     "west": -112.1013,
+     "south": 40.69989,
+     "east": -111.73948,
+     "north": 40.85295
+    },
+    "scoring": {
+     "queryScore": 1.0,
+     "fieldScore": {
+      "state": 1.0,
+      "city": 1.0
+     }
+    }
+   }
+  ]
+ }
+}

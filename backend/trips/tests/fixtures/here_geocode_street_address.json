@@ -1,0 +1,59 @@
+{
+ "host": "geocode.search.hereapi.com",
+ "path": "/v1/geocode",
+ "params": {
+  "q": "1600 Pennsylvania Ave NW, Washington, DC 20500",
+  "limit": 1
+ },
+ "status": 200,
+ "body": {
+  "items": [
+   {
+    "title": "1600 Pennsylvania Ave NW, Washington, DC 20500-0005, United States",
+    "id": "here:af:streetsection:7r2QxWJf9A9EhK7TaGTRyA:CggIBCDima62ARABGgQxNjAw",
+    "resultType": "houseNumber",
+    "houseNumberType": "PA",
+    "address": {
+     "label": "1600 Pennsylvania Ave NW, Washington, DC 20500-0005, United States",
+     "countryCode": "USA",
+     "countryName": "United States",
+     "stateCode": "DC",
+     "state": "District of Columbia",
+     "county": "District of Columbia",
+     "city": "Washington",
+     "district": "Washington Mall",
+     "street": "Pennsylvania Ave NW",
+     "postalCode": "20500-0005",
+     "houseNumber": "1600"
+    },
+    "position": {
+     "lat": 38.89768,
+     "lng": -77.03655
+    },
+    "access": [
+     {
+      "lat": 38.89795,
+      "lng": -77.03655
+     }
+    ],
+    "mapView": {
+     "west": -77.03771,
+     "south": 38.89678,
+     "east": -77.03539,
+     "north": 38.89858
+    },
+    "scoring": {
+     "queryScore": 1.0,
+     "fieldScore": {
+      "city": 1.0,
+      "streets": [
+       1.0
+      ],
+      "houseNumber": 1.0,
+      "postalCode": 1.0
+     }
+    }
+   }
+  ]
+ }
+}

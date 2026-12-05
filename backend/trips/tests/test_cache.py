@@ -1,7 +1,7 @@
 import pytest
 from django.core.cache import cache
 
-from config.settings import DATABASE_CACHE_TABLE, build_caches
+from config.settings import DATABASE_CACHE_MAX_ENTRIES, DATABASE_CACHE_TABLE, build_caches
 
 
 def test_redis_is_used_when_configured_and_errors_are_ignored() -> None:
@@ -19,6 +19,7 @@ def test_database_cache_is_the_fallback(redis_url: str | None) -> None:
     assert default == {
         "BACKEND": "django.core.cache.backends.db.DatabaseCache",
         "LOCATION": DATABASE_CACHE_TABLE,
+        "OPTIONS": {"MAX_ENTRIES": DATABASE_CACHE_MAX_ENTRIES},
     }
 
 

@@ -1,0 +1,42 @@
+{
+ "host": "geocode.search.hereapi.com",
+ "path": "/v1/geocode",
+ "params": {
+  "q": "Blorptown Zzyzzx",
+  "limit": 1
+ },
+ "status": 200,
+ "body": {
+  "items": [
+   {
+    "title": "Cape Town, Western Cape, South Africa",
+    "id": "here:cm:namedplace:23401233",
+    "resultType": "administrativeArea",
+    "administrativeAreaType": "county",
+    "address": {
+     "label": "Cape Town, Western Cape, South Africa",
+     "countryCode": "ZAF",
+     "countryName": "South Africa",
+     "state": "Western Cape",
+     "county": "Cape Town"
+    },
+    "position": {
+     "lat": -33.91909,
+     "lng": 18.42199
+    },
+    "mapView": {
+     "west": 18.30694,
+     "south": -34.3825,
+     "east": 19.00427,
+     "north": -33.47127
+    },
+    "scoring": {
+     "queryScore": 0.4,
+     "fieldScore": {
+      "county": 0.7
+     }
+    }
+   }
+  ]
+ }
+}

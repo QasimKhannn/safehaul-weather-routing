@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +20,9 @@ def load_fixture(name: str) -> dict[str, Any]:
 GEOCODE_FIXTURES = {
     "Denver, CO": "here_geocode_denver",
     "Salt Lake City, UT": "here_geocode_salt_lake_city",
+    "1600 Pennsylvania Ave NW, Washington, DC 20500": "here_geocode_street_address",
+    "Qxzqxz Nowhereplace": "here_geocode_nonsense_nowhereplace",
+    "Blorptown Zzyzzx": "here_geocode_nonsense_blorptown",
 }
 
 type Failure = int | type[httpx.RequestError]  # an HTTP status, or an exception to raise
@@ -68,6 +72,22 @@ class FakeApis:
         return httpx.Response(200, json=recorded["body"])
 
     def _weather(self, request: httpx.Request) -> httpx.Response:
-        series = load_fixture("open_meteo_3_locations")["body"][0]
+        series = windowed(
+            load_fixture("open_meteo_3_locations")["body"][0],
+            request.url.params["start_hour"],
+            request.url.params["end_hour"],
+        )
         count = len(request.url.params["latitude"].split(","))
         return httpx.Response(200, json=[series] * count if count > 1 else series)
+
+
+def windowed(location: dict[str, Any], start_hour: str, end_hour: str) -> dict[str, Any]:
+    """A recorded location cut to start_hour..end_hour (inclusive, GMT), as Open-Meteo does.
+
+    Hours the recording does not cover are simply absent, like hours past the forecast.
+    """
+    start = datetime.fromisoformat(start_hour).replace(tzinfo=UTC).timestamp()
+    end = datetime.fromisoformat(end_hour).replace(tzinfo=UTC).timestamp()
+    hourly = location["hourly"]
+    keep = [i for i, t in enumerate(hourly["time"]) if start <= t <= end]
+    return {**location, "hourly": {name: [v[i] for i in keep] for name, v in hourly.items()}}

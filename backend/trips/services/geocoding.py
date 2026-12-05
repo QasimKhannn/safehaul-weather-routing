@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 import httpx
 from django.core.cache import cache
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from trips.domain.types import Coord
 from trips.services.exceptions import GeocodeFailedError, UpstreamError
@@ -14,6 +14,10 @@ from trips.services.http import get_json
 GEOCODE_URL = "https://geocode.search.hereapi.com/v1/geocode"
 SERVICE = "geocoding"
 CACHE_TTL_S = 24 * 60 * 60  # places do not move; a day keeps repeat searches off HERE (NF-8)
+# HERE's scoring.queryScore: how much of the query the match explains (0-1). Recorded real
+# queries, typos included ("Denvr, CO"), score 0.99-1.0; fuzzy matches for nonsense score
+# 0.4-0.67 ("Qxzqxz Nowhereplace" -> "Nowhere Pl, Edina, MO" is 0.67). 0.8 sits between.
+MIN_QUERY_SCORE = 0.8
 
 
 class _Position(BaseModel):
@@ -25,9 +29,14 @@ class _Address(BaseModel):
     label: str
 
 
+class _Scoring(BaseModel):
+    query_score: float = Field(alias="queryScore")
+
+
 class _Item(BaseModel):
     address: _Address
     position: _Position
+    scoring: _Scoring
 
 
 class _GeocodeResponse(BaseModel):
@@ -48,14 +57,17 @@ def normalise_query(query: str) -> str:
 def _cache_key(query: str) -> str:
     # Hashed: user text can hold spaces and symbols that some cache backends reject.
     digest = hashlib.sha256(normalise_query(query).encode()).hexdigest()
-    return f"geocode:v1:{digest}"
+    # v2: v1 entries were cached before weak matches were rejected (IN-5).
+    return f"geocode:v2:{digest}"
 
 
 def geocode(client: httpx.Client, query: str, api_key: str) -> Place | None:
-    """The best match for `query`, or None when HERE finds nothing.
+    """The best match for `query`, or None when HERE finds nothing or only a weak match.
 
-    Found places are cached for 24 h. "Not found" is not cached, so a fixed typo or a
-    new HERE entry is picked up on the next try.
+    A match whose queryScore is below MIN_QUERY_SCORE explains too little of the query to
+    trust (IN-5): HERE fuzzy-matches nonsense to some real street rather than finding
+    nothing. Found places are cached for 24 h. "Not found" is not cached, so a fixed typo
+    or a new HERE entry is picked up on the next try.
     """
     cached = cache.get(_cache_key(query))
     if cached is not None:
@@ -66,7 +78,7 @@ def geocode(client: httpx.Client, query: str, api_key: str) -> Place | None:
         items = _GeocodeResponse.model_validate(body).items
     except ValidationError:
         raise UpstreamError("The geocoding service returned an unexpected response.") from None
-    if not items:
+    if not items or items[0].scoring.query_score < MIN_QUERY_SCORE:
         return None
     best = items[0]
     place = Place(label=best.address.label, coord=(best.position.lng, best.position.lat))

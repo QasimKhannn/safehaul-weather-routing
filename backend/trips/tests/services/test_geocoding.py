@@ -2,8 +2,8 @@ import httpx
 import pytest
 
 from trips.services.exceptions import GeocodeFailedError, UpstreamError
-from trips.services.geocoding import geocode, geocode_trip
-from trips.tests.fakes import FakeApis
+from trips.services.geocoding import MIN_QUERY_SCORE, geocode, geocode_trip
+from trips.tests.fakes import FakeApis, load_fixture
 
 HOST = "geocode.search.hereapi.com"
 
@@ -43,6 +43,84 @@ def test_geocode_trip_returns_both_places() -> None:
     )
     assert origin.label.startswith("Denver")
     assert destination.label.startswith("Salt Lake City")
+
+
+# --- IN-5: weak matches ------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("query", "fixture", "score", "label"),
+    [
+        ("Denver, CO", "here_geocode_denver", 1.0, "Denver, CO, United States"),
+        (
+            "Salt Lake City, UT",
+            "here_geocode_salt_lake_city",
+            1.0,
+            "Salt Lake City, UT, United States",
+        ),
+        (
+            "1600 Pennsylvania Ave NW, Washington, DC 20500",
+            "here_geocode_street_address",
+            1.0,
+            "1600 Pennsylvania Ave NW, Washington, DC 20500-0005, United States",
+        ),
+    ],
+)
+def test_recorded_real_queries_score_above_the_threshold(
+    query: str, fixture: str, score: float, label: str
+) -> None:
+    assert load_fixture(fixture)["body"]["items"][0]["scoring"]["queryScore"] == score
+    place = geocode(FakeApis().client(), query, "key")
+    assert place is not None
+    assert place.label == label
+
+
+@pytest.mark.parametrize(
+    ("query", "fixture", "score"),
+    [
+        # HERE's fuzzy matches: "Nowhere Pl, Edina, MO" and "Cape Town, South Africa".
+        ("Qxzqxz Nowhereplace", "here_geocode_nonsense_nowhereplace", 0.67),
+        ("Blorptown Zzyzzx", "here_geocode_nonsense_blorptown", 0.4),
+    ],
+)
+def test_recorded_nonsense_queries_score_below_the_threshold(
+    query: str, fixture: str, score: float
+) -> None:
+    assert load_fixture(fixture)["body"]["items"][0]["scoring"]["queryScore"] == score
+    assert geocode(FakeApis().client(), query, "key") is None
+
+
+def scored_client(score: float) -> httpx.Client:
+    body = load_fixture("here_geocode_denver")["body"]
+    body["items"][0]["scoring"]["queryScore"] = score
+    return httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, json=body)))
+
+
+@pytest.mark.parametrize(
+    ("score", "found"),
+    [(MIN_QUERY_SCORE, True), (MIN_QUERY_SCORE - 0.01, False), (0.99, True), (0.0, False)],
+)
+def test_threshold_boundary(score: float, found: bool) -> None:
+    assert MIN_QUERY_SCORE == 0.8
+    assert (geocode(scored_client(score), "Denver, CO", "key") is not None) is found
+
+
+def test_weak_match_names_the_field_and_is_not_cached() -> None:
+    apis = FakeApis()
+    with pytest.raises(GeocodeFailedError) as excinfo:
+        geocode_trip(apis.client(), "Denver, CO", "Qxzqxz Nowhereplace", "key")
+    assert excinfo.value.fields == {"destination": "Place not found."}
+    geocode(apis.client(), "Qxzqxz Nowhereplace", "key")
+    nonsense = [r for r in apis.requests_to(HOST) if r.url.params["q"] == "Qxzqxz Nowhereplace"]
+    assert len(nonsense) == 2  # asked again, not served from the cache
+
+
+def test_missing_scoring_is_an_unexpected_response() -> None:
+    body = load_fixture("here_geocode_denver")["body"]
+    del body["items"][0]["scoring"]
+    client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, json=body)))
+    with pytest.raises(UpstreamError, match="unexpected response"):
+        geocode(client, "Denver, CO", "key")
 
 
 @pytest.mark.parametrize(

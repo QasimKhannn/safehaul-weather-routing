@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from django.core.cache import cache
 
 from config.env import env
-from trips.domain.checkpoints import forecast_at, place_checkpoints
+from trips.domain.checkpoints import MAX_FORECAST_GAP, forecast_at, place_checkpoints
 from trips.domain.geometry import simplify
 from trips.domain.ranking import rank_routes
 from trips.domain.risk import assess_risk
@@ -25,7 +25,12 @@ from trips.domain.types import (
 from trips.services import http
 from trips.services.geocoding import Place, geocode_trip
 from trips.services.routing import fetch_routes
-from trips.services.weather import fetch_forecasts, forecast_key, log_call_weight
+from trips.services.weather import (
+    ForecastWindow,
+    fetch_forecasts,
+    forecast_key,
+    log_call_weight,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -76,7 +81,15 @@ def plan_trip(request: TripRequest) -> TripPlan:
             client, origin.coord, destination.coord, request.departure, env.here_api_key
         )
         positions = [place_checkpoints(r, request.departure, request.spacing_mi) for r in roads]
-        batch = fetch_forecasts(client, (p.coord for route in positions for p in route))
+        # CP-4 picks the hour nearest each ETA within 30 min, so only that window is needed.
+        batch = fetch_forecasts(
+            client,
+            (
+                ForecastWindow(p.coord, p.eta - MAX_FORECAST_GAP, p.eta + MAX_FORECAST_GAP)
+                for route in positions
+                for p in route
+            ),
+        )
     log_call_weight(batch)
 
     checkpoints = [
