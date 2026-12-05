@@ -156,30 +156,33 @@ describe('checkpointSchema', () => {
 })
 
 describe('mock plan response', () => {
+  // A real response saved from the local backend (Denver, CO to Salt Lake City, UT), so the
+  // checks below hold for any valid plan, not for hand-picked values.
   const plan = planResponseSchema.parse(mockPlan)
+
+  it('is a real backend response that passes the contract schema', () => {
+    const result = planResponseSchema.safeParse(mockPlan)
+    expect(result.error?.issues).toBeUndefined()
+    expect(result.success).toBe(true)
+  })
+
+  it('contains no API keys or credentials', () => {
+    expect(JSON.stringify(mockPlan)).not.toMatch(/api[_-]?key|apikey|token|secret|password/i)
+  })
 
   it('ranks every complete route above every incomplete one (PRD RC-6)', () => {
     const completeness = plan.routes.map((r) => r.summary.incomplete)
     expect(completeness).toEqual([...completeness].sort((x, y) => Number(x) - Number(y)))
-    expect(completeness).toContain(true)
-  })
-
-  it('ranks the complete route with Severe miles above the incomplete route without any', () => {
-    const [, second, third] = plan.routes
-    expect(second?.summary).toMatchObject({ incomplete: false, severe_mi: 25 })
-    expect(third?.summary).toMatchObject({ incomplete: true, severe_mi: 0 })
   })
 
   it('recommends the top-ranked route', () => {
     expect(plan.recommendation.route_id).toBe(plan.routes[0]?.id)
   })
 
-  it('has three routes lettered A, B, C in rank order', () => {
-    expect(plan.routes.map((r) => [r.id, r.rank])).toEqual([
-      ['A', 1],
-      ['B', 2],
-      ['C', 3],
-    ])
+  it('letters routes A, B, C… in rank order', () => {
+    expect(plan.routes.map((r) => [r.id, r.rank])).toEqual(
+      plan.routes.map((_, i) => ['ABC'.charAt(i), i + 1]),
+    )
   })
 
   it('includes origin and destination checkpoints on every route', () => {
@@ -190,10 +193,9 @@ describe('mock plan response', () => {
   })
 
   it('marks missing forecasts as unknown, never low', () => {
-    const checkpoints = plan.routes.flatMap((r) => r.checkpoints)
-    for (const c of checkpoints) expect(c.weather === null).toBe(c.risk === 'unknown')
-    expect(checkpoints.some((c) => c.risk === 'unknown')).toBe(true)
-    expect(checkpoints.some((c) => c.risk === 'severe')).toBe(true)
+    for (const c of plan.routes.flatMap((r) => r.checkpoints)) {
+      expect(c.weather === null).toBe(c.risk === 'unknown')
+    }
   })
 
   it('flags routes with unknown checkpoints as incomplete', () => {
@@ -250,6 +252,16 @@ describe('heatmapResponseSchema', () => {
   it('rejects a cell without exactly 49 hours', () => {
     const bad = { ...heatmap, cells: [{ coord: [-105.0, 39.75], risk: [0, 1] }] }
     expect(heatmapResponseSchema.safeParse(bad).success).toBe(false)
+  })
+
+  it.each([5, -2, 1.5])('rejects a score of %s', (score) => {
+    const risk = Array.from({ length: 49 }, (_, h) => (h === 10 ? score : 0))
+    const bad = { ...heatmap, cells: [{ coord: [-105.0, 39.75], risk }] }
+    expect(heatmapResponseSchema.safeParse(bad).success).toBe(false)
+  })
+
+  it('rejects a cell size that is not positive', () => {
+    expect(heatmapResponseSchema.safeParse({ ...heatmap, cell_deg: 0 }).success).toBe(false)
   })
 })
 

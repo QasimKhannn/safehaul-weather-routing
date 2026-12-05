@@ -3,8 +3,10 @@ import { env } from './env'
 import {
   errorResponseSchema,
   healthResponseSchema,
+  heatmapResponseSchema,
   planResponseSchema,
   type ErrorCode,
+  type HeatmapResponse,
   type PlanRequest,
   type PlanResponse,
 } from './schemas'
@@ -97,6 +99,20 @@ export async function planTrip(request: PlanRequest, signal: AbortSignal): Promi
     method: 'POST',
     body: JSON.stringify(request),
     signal: AbortSignal.any([signal, AbortSignal.timeout(PLAN_TIMEOUT_MS)]),
+  })
+}
+
+/**
+ * GET /api/trips/heatmap/{id}. An unknown or expired id arrives as an ApiError with code
+ * `heatmap_not_found`; the contract says the caller then re-runs the plan.
+ */
+export async function getHeatmap(
+  heatmapId: string,
+  signal?: AbortSignal,
+): Promise<HeatmapResponse> {
+  return requestJson(`/api/trips/heatmap/${encodeURIComponent(heatmapId)}`, heatmapResponseSchema, {
+    method: 'GET',
+    signal,
   })
 }
 

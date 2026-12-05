@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, parseResponse, PLAN_TIMEOUT_MS, planTrip } from './client'
+import { ApiError, getHeatmap, parseResponse, PLAN_TIMEOUT_MS, planTrip } from './client'
 import { healthResponseSchema, type PlanRequest } from './schemas'
 
 function captureError(fn: () => unknown): ApiError {
@@ -107,5 +107,46 @@ describe('planTrip', () => {
     const pending = planTrip(request, controller.signal)
     controller.abort()
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+  })
+})
+
+describe('getHeatmap', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  function stubFetchResponse(status: number, body: unknown) {
+    const calls: string[] = []
+    vi.stubGlobal('fetch', (url: string) => {
+      calls.push(url)
+      return Promise.resolve(
+        new Response(JSON.stringify(body), {
+          status,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+    })
+    return calls
+  }
+
+  it('fetches the heatmap by id and returns the validated grid', async () => {
+    const grid = {
+      start: '2026-12-05T15:00:00Z',
+      hours: 49,
+      cell_deg: 0.25,
+      cells: [{ coord: [-105.0, 39.75], risk: Array.from({ length: 49 }, () => 1) }],
+    }
+    const calls = stubFetchResponse(200, grid)
+    await expect(getHeatmap('b3f1c2e0')).resolves.toEqual(grid)
+    expect(calls).toEqual(['http://api.test/api/trips/heatmap/b3f1c2e0'])
+  })
+
+  it('turns an expired heatmap into a typed heatmap_not_found error', async () => {
+    stubFetchResponse(404, {
+      error: { code: 'heatmap_not_found', message: 'This heatmap has expired.' },
+    })
+    const error = await getHeatmap('gone').catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ code: 'heatmap_not_found', message: 'This heatmap has expired.' })
   })
 })
