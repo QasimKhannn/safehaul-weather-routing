@@ -87,6 +87,7 @@ pnpm dev                      # http://localhost:5173
 | `DJANGO_ALLOWED_HOSTS` | backend | in prod | Comma-separated, e.g. `.onrender.com`. |
 | `CORS_ALLOWED_ORIGINS` | backend | in prod | The frontend origin, e.g. the Vercel URL. |
 | `REDIS_URL` | backend | no | Unset → SQLite database cache. |
+| `OPEN_METEO_URL` | backend | in prod | Forecast endpoint. Default: Open-Meteo directly. In production: the frontend's `/api/forecast` function (see Deployment). |
 | `VITE_API_BASE_URL` | frontend | yes | Backend URL, no trailing slash. |
 | `VITE_USE_MOCK_API` | frontend | no | Dev only. Production builds always call the API. |
 
@@ -122,6 +123,7 @@ pnpm lint && pnpm typecheck && pnpm test && pnpm build
 - **Backend:** Render Blueprint (`render.yaml`): Docker web service in Oregon, health check `/api/health`. The image is built from `backend/Dockerfile`; it runs as non-root with gunicorn and dependencies from `uv.lock`.
 - **Frontend:** Vercel, root directory `frontend/`, config in `frontend/vercel.json`.
 - **Secrets:** `HERE_API_KEY`, `REDIS_URL` and `CORS_ALLOWED_ORIGINS` are set in the Render dashboard, and `VITE_API_BASE_URL` in Vercel.
+- **Weather calls in production:** Open-Meteo's free tier limits requests per IP, and Render's free tier shares outbound IPs with other apps, which used up the daily limit. The backend therefore sends forecast requests through a small Vercel Function (`frontend/api/forecast.ts`) that forwards only to Open-Meteo's forecast endpoint.
 - **Cold start:** Render's free tier sleeps when idle. The frontend pings `/api/health` on load and shows "Waking server…" until it answers.
 
 ## Known limitations

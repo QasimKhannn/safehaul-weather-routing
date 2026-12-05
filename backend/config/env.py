@@ -21,6 +21,10 @@ class Env(BaseSettings):
     # Optional: unset means the SQLite database cache (docs/plan.md section 3).
     redis_url: str | None = Field(default=None, repr=False)
     cors_allowed_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    # Open-Meteo's free tier limits requests per IP, and hosts with shared outbound IPs
+    # (Render's free tier) exhaust the daily limit. Production points this at the
+    # frontend's forwarding function (frontend/api/forecast.ts); locally it calls Open-Meteo.
+    open_meteo_url: str = "https://api.open-meteo.com/v1/forecast"
 
     @field_validator("redis_url", mode="before")
     @classmethod

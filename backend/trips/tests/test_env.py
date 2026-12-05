@@ -74,3 +74,19 @@ def test_secrets_are_read_and_hidden_from_repr(monkeypatch: pytest.MonkeyPatch) 
     assert env.here_api_key == "here-sentinel"
     for sentinel in ("secret-sentinel", "pw-sentinel", "here-sentinel"):
         assert sentinel not in repr(env)
+
+
+def test_open_meteo_url_defaults_to_open_meteo(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DJANGO_SECRET_KEY", "x")
+    monkeypatch.setenv("HERE_API_KEY", "k")
+    monkeypatch.delenv("OPEN_METEO_URL", raising=False)
+    assert load_env(env_file=None).open_meteo_url == "https://api.open-meteo.com/v1/forecast"
+
+
+def test_open_meteo_url_can_point_at_the_forwarding_function(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DJANGO_SECRET_KEY", "x")
+    monkeypatch.setenv("HERE_API_KEY", "k")
+    monkeypatch.setenv("OPEN_METEO_URL", "https://safehaul.example/api/forecast")
+    assert load_env(env_file=None).open_meteo_url == "https://safehaul.example/api/forecast"

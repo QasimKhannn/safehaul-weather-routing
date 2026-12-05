@@ -10,6 +10,7 @@ import httpx
 from django.core.cache import cache
 from pydantic import BaseModel, ValidationError
 
+from config.env import env
 from trips.domain.types import Coord, HourlyForecast, Weather
 from trips.domain.units import weather_from_metric
 from trips.services.exceptions import UpstreamError
@@ -17,7 +18,6 @@ from trips.services.http import get_json
 
 logger = logging.getLogger(__name__)
 
-FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 SERVICE = "weather"
 # Rain is rain + showers (docs/plan.md). Wind is sustained 10 m wind; gusts are display only.
 HOURLY_VARIABLES = ("wind_speed_10m", "wind_gusts_10m", "rain", "showers", "snowfall")
@@ -156,7 +156,7 @@ def _request_days(
         "start_hour": f"{first.isoformat()}T00:00",
         "end_hour": f"{last.isoformat()}T23:00",  # inclusive
     }
-    body = get_json(client, FORECAST_URL, params, SERVICE)
+    body = get_json(client, env.open_meteo_url, params, SERVICE)
     locations = body if isinstance(body, list) else [body]  # one location comes back bare
     try:
         parsed = [_Location.model_validate(location) for location in locations]
