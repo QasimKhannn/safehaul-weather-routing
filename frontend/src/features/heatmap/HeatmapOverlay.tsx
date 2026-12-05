@@ -5,16 +5,21 @@ import FormControlLabel from '@mui/material/FormControlLabel'
 import LinearProgress from '@mui/material/LinearProgress'
 import Paper from '@mui/material/Paper'
 import Slider from '@mui/material/Slider'
-import Stack from '@mui/material/Stack'
 import Switch from '@mui/material/Switch'
 import Typography from '@mui/material/Typography'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { type RefObject, useState } from 'react'
-import { LAST_HOUR, hourLabel } from './heatmapLayer'
+import { LAST_HOUR, forecastTime, hourLabel } from './heatmapLayer'
 import { useHeatmap } from './useHeatmap'
 import { useHeatmapLayer } from './useHeatmapLayer'
 
-const SLIDER_MARKS = [0, 12, 24, 36, 48].map((hour) => ({ value: hour, label: `+${hour} h` }))
+const SLIDER_MARKS = [
+  { value: 0, label: 'Depart' },
+  { value: 12 },
+  { value: 24, label: '+24 h' },
+  { value: 36 },
+  { value: 48, label: '+48 h' },
+]
 
 interface HeatmapOverlayProps {
   mapRef: RefObject<MapLibreMap | null>
@@ -42,7 +47,7 @@ export function HeatmapOverlay({ mapRef, mapReady, heatmapId, onExpired }: Heatm
         top: { xs: theme.spacing(1), sm: theme.spacing(2) },
         left: { xs: theme.spacing(1), sm: theme.spacing(2) },
         // Clear of the zoom controls on the right.
-        width: `min(${theme.spacing(42)}, calc(100% - ${theme.spacing(8)}))`,
+        width: `min(${theme.spacing(38)}, calc(100% - ${theme.spacing(8)}))`,
         px: 2,
         py: 1,
         boxShadow: 2,
@@ -50,6 +55,8 @@ export function HeatmapOverlay({ mapRef, mapReady, heatmapId, onExpired }: Heatm
       })}
     >
       <FormControlLabel
+        sx={{ m: 0, width: '100%', justifyContent: 'space-between' }}
+        labelPlacement="start"
         control={
           <Switch
             size="small"
@@ -59,7 +66,11 @@ export function HeatmapOverlay({ mapRef, mapReady, heatmapId, onExpired }: Heatm
             }}
           />
         }
-        label={<Typography variant="subtitle2">Weather heatmap</Typography>}
+        label={
+          <Typography variant="overline" color="text.secondary" sx={{ letterSpacing: '0.08em' }}>
+            Weather heatmap
+          </Typography>
+        }
       />
       {state.status === 'loading' && (
         <Box sx={{ py: 1 }}>
@@ -96,13 +107,21 @@ export function HeatmapOverlay({ mapRef, mapReady, heatmapId, onExpired }: Heatm
         </Alert>
       )}
       {heatmap && visible && (
-        <Stack spacing={0.5} sx={{ pb: 0.5 }}>
-          <Typography id="heatmap-hour-label" variant="body2" aria-live="off">
-            Forecast at <strong>{hourLabel(heatmap.start, hour)}</strong>
+        <Box sx={{ pb: 0.5 }}>
+          <Typography
+            variant="h2"
+            component="p"
+            aria-live="off"
+            sx={{ fontSize: '1.375rem', fontWeight: 700, lineHeight: 1.2 }}
+          >
+            {forecastTime(heatmap.start, hour)}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            {hour === 0 ? 'At departure' : `+${hour} h after departure`}
           </Typography>
           <Box sx={{ px: 1.5 }}>
             <Slider
-              aria-labelledby="heatmap-hour-label"
+              aria-label="Forecast hour after departure"
               min={0}
               max={LAST_HOUR}
               step={1}
@@ -116,20 +135,7 @@ export function HeatmapOverlay({ mapRef, mapReady, heatmapId, onExpired }: Heatm
               size="small"
             />
           </Box>
-          <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-            <Box
-              aria-hidden="true"
-              sx={(theme) => ({
-                width: 14,
-                height: 14,
-                border: `1px dashed ${theme.palette.text.secondary}`,
-              })}
-            />
-            <Typography variant="caption" color="text.secondary">
-              No data (clear cells). Colours match the checkpoint legend.
-            </Typography>
-          </Stack>
-        </Stack>
+        </Box>
       )}
     </Paper>
   )

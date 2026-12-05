@@ -290,6 +290,18 @@ export function MapView({
     }
   }, [mapReady, selectedCheckpoint, popupNode, compact, popupOffset])
 
+  // Escape closes the checkpoint details from anywhere, as the close button does.
+  useEffect(() => {
+    if (!selectedCheckpoint) return
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') handlePopupClosed()
+    }
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [selectedCheckpoint])
+
   return (
     <Box sx={{ position: 'relative', width: '100%', height: '100%' }}>
       <Box

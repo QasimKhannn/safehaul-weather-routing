@@ -72,7 +72,6 @@ export function ResultsPanel({
       {plan && (
         <Stack spacing={2} sx={{ opacity: loading ? 0.5 : 1, transition: 'opacity 150ms' }}>
           <Recommendation plan={plan} />
-          <RiskLegend />
           {plan.routes.length === 0 ? (
             <Typography color="text.secondary">No routes came back for this trip.</Typography>
           ) : (
@@ -92,10 +91,12 @@ export function ResultsPanel({
                   }}
                 />
               ))}
+              <RiskLegend />
             </Stack>
           )}
           {selectedRoute && (
             <TripTimeline
+              key={selectedRoute.id}
               route={selectedRoute}
               selectedIndex={selection.checkpointIndex}
               onSelect={(index) => {

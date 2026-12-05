@@ -29,7 +29,7 @@ function LineKey({ color, width, label, outline }: LineKeyProps) {
           boxShadow: outline ? `0 0 0 2px ${outline}` : undefined,
         }}
       />
-      <Typography variant="body2">{label}</Typography>
+      <Typography variant="caption">{label}</Typography>
     </Stack>
   )
 }
@@ -45,13 +45,13 @@ export function MapLegend() {
         // Sits just above MapLibre's attribution bar.
         bottom: { xs: theme.spacing(3.5), sm: theme.spacing(4) },
         px: 1.5,
-        py: 1,
+        py: 0.5,
         // Leaves room for the zoom controls on the right.
         maxWidth: `calc(100% - ${theme.spacing(12)})`,
         boxShadow: 2,
       })}
     >
-      <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', columnGap: 1.5, rowGap: 0.5 }}>
+      <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', columnGap: 1.25, rowGap: 0.25 }}>
         <LineKey color={ROUTE_SELECTED_COLOR} width={5} label="Shown route" />
         <LineKey color={ROUTE_OTHER_COLOR} width={3} label="Other routes" />
         <LineKey
@@ -64,15 +64,15 @@ export function MapLegend() {
           <Stack key={risk} direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
             <Box
               sx={(theme) => ({
-                width: 12,
-                height: 12,
+                width: 10,
+                height: 10,
                 borderRadius: '50%',
                 bgcolor: RISK_STYLES[risk].color,
                 border: `2px solid ${theme.palette.background.paper}`,
                 boxShadow: `0 0 0 1px ${alpha(theme.palette.text.primary, 0.25)}`,
               })}
             />
-            <Typography variant="body2">{RISK_STYLES[risk].label}</Typography>
+            <Typography variant="caption">{RISK_STYLES[risk].label}</Typography>
           </Stack>
         ))}
       </Stack>

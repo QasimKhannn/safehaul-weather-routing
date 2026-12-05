@@ -80,7 +80,11 @@ export function heatmapFillColor(hour: number): ExpressionSpecification {
 }
 
 /** "+5 h · Sat 1:00 PM" in the browser's time zone; 49 hours span three days, so the day shows. */
+/** "Sun 7:00 AM": the clock time `hour` hours after the heatmap's start. */
+export function forecastTime(startIsoUtc: string, hour: number): string {
+  return formatTime(new Date(Date.parse(startIsoUtc) + hour * 3_600_000).toISOString())
+}
+
 export function hourLabel(startIsoUtc: string, hour: number): string {
-  const moment = new Date(Date.parse(startIsoUtc) + hour * 3_600_000)
-  return `+${hour} h · ${formatTime(moment.toISOString())}`
+  return `+${hour} h · ${forecastTime(startIsoUtc, hour)}`
 }

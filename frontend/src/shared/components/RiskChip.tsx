@@ -4,10 +4,12 @@ import { RISK_STYLES } from '../risk'
 
 interface RiskChipProps {
   risk: RiskLevel
+  /** Text to show instead of the level's name, e.g. "50 mi Severe". */
+  label?: string
 }
 
 /** Risk label on its colour, so risk is never shown by colour alone. */
-export function RiskChip({ risk }: RiskChipProps) {
+export function RiskChip({ risk, label }: RiskChipProps) {
   const style = RISK_STYLES[risk]
   return (
     <Box
@@ -25,7 +27,7 @@ export function RiskChip({ risk }: RiskChipProps) {
         whiteSpace: 'nowrap',
       }}
     >
-      {style.label}
+      {label ?? style.label}
     </Box>
   )
 }

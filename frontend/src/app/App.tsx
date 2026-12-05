@@ -1,15 +1,18 @@
 import Box from '@mui/material/Box'
+import Collapse from '@mui/material/Collapse'
 import Divider from '@mui/material/Divider'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useTheme } from '@mui/material/styles'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
+import type { PlanResponse } from '../api/schemas'
 import { MapView } from '../features/map/MapView'
 import { ResultsPanel } from '../features/results/ResultsPanel'
 import { useRouteSelection } from '../features/results/useRouteSelection'
 import { placeRequestError } from '../features/trip-form/requestErrors'
 import { TripForm } from '../features/trip-form/TripForm'
+import { TripSummary } from '../features/trip-form/TripSummary'
 import { usePlanTrip } from '../features/trip-form/usePlanTrip'
 import { ServerWakeNotice } from './ServerWakeNotice'
 
@@ -30,6 +33,12 @@ export function App() {
   const loading = state.status === 'loading'
   const error = state.status === 'error' ? state.error : null
   const { fieldErrors, panelMessage } = placeRequestError(error)
+
+  // Editing applies to the plan on screen; a new plan arriving closes the form again.
+  const [editingPlan, setEditingPlan] = useState<PlanResponse | null>(null)
+  const editing = plan !== null && editingPlan === plan
+  const hasFieldErrors = Object.values(fieldErrors).some(Boolean)
+  const showForm = plan === null || editing || hasFieldErrors
 
   const { selection, selectRoute, selectCheckpoint, showCheckpoint } = useRouteSelection(plan)
   const selectedRoute = plan?.routes.find((r) => r.id === selection.routeId) ?? null
@@ -93,17 +102,36 @@ export function App() {
         <Stack spacing={2.5} sx={{ order: { xs: 0 }, p: { xs: 2, sm: 3 }, pb: { xs: 2.5, md: 0 } }}>
           <Box component="header">
             <Typography variant="h1">SafeHaul</Typography>
-            <Typography variant="body2" color="text.secondary">
-              Pick the safest route for your departure time and load.
-            </Typography>
+            {plan === null && (
+              <Typography variant="body2" color="text.secondary">
+                Pick the safest route for your departure time and load.
+              </Typography>
+            )}
           </Box>
           <ServerWakeNotice serverAnswered={plan !== null} />
-          <TripForm
-            onSubmit={(request) => void submit(request)}
-            loading={loading}
-            serverFieldErrors={fieldErrors}
-            hasResults={plan !== null}
-          />
+          {plan && (
+            <TripSummary
+              query={plan.query}
+              editing={showForm}
+              onToggleEdit={() => {
+                setEditingPlan(editing ? null : plan)
+              }}
+            />
+          )}
+          {/* Collapsed, not unmounted, so the form keeps its values between edits. */}
+          <Collapse
+            in={showForm}
+            id="trip-form"
+            // No stack gap above an empty, closed form.
+            sx={showForm ? undefined : { mt: '0 !important' }}
+          >
+            <TripForm
+              onSubmit={(request) => void submit(request)}
+              loading={loading}
+              serverFieldErrors={fieldErrors}
+              hasResults={plan !== null}
+            />
+          </Collapse>
           <Divider sx={{ display: { xs: 'none', md: 'block' } }} />
         </Stack>
         <Box sx={{ order: { xs: 2 }, p: { xs: 2, sm: 3 } }}>
