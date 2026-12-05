@@ -1,0 +1,2 @@
+# Only install versions published at least 24 hours ago (minutes), whatever pnpm version runs.
+minimumReleaseAge: 1440
