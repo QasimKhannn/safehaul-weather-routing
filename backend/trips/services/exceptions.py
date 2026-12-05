@@ -15,3 +15,8 @@ class NoRouteError(Exception):
 
 class UpstreamError(Exception):
     """An external API failed, timed out or answered with something unusable."""
+
+
+class HeatmapNotFoundError(Exception):
+    def __init__(self) -> None:
+        super().__init__("This heatmap has expired. Search again to refresh it.")

@@ -5,4 +5,5 @@ from trips.api import views
 urlpatterns = [
     path("health", views.health, name="health"),
     path("trips/plan", views.plan, name="trip-plan"),
+    path("trips/heatmap/<str:heatmap_id>", views.heatmap, name="trip-heatmap"),
 ]

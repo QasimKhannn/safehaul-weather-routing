@@ -7,7 +7,12 @@ from django.http import HttpRequest, JsonResponse
 from rest_framework import exceptions as drf
 from rest_framework.response import Response
 
-from trips.services.exceptions import GeocodeFailedError, NoRouteError, UpstreamError
+from trips.services.exceptions import (
+    GeocodeFailedError,
+    HeatmapNotFoundError,
+    NoRouteError,
+    UpstreamError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +54,8 @@ def exception_handler(exc: Exception, context: dict[str, Any]) -> Response:
             return Response(error_body("no_route", str(exc)), status=422)
         case UpstreamError():
             return Response(error_body("upstream_error", str(exc)), status=502)
+        case HeatmapNotFoundError():
+            return Response(error_body("heatmap_not_found", str(exc)), status=404)
         case drf.NotFound():
             return Response(error_body("not_found", "Not found."), status=404)
         case drf.MethodNotAllowed():

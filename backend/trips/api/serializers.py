@@ -7,6 +7,7 @@ from typing import Any
 from rest_framework import serializers
 
 from trips.domain.types import Checkpoint, Coord
+from trips.services.heatmap import HOURS, Heatmap
 from trips.services.planner import PlannedRoute, TripPlan, TripRequest
 
 DEPARTURE_PAST_LIMIT = timedelta(minutes=15)
@@ -146,4 +147,13 @@ def _checkpoint(index: int, checkpoint: Checkpoint) -> dict[str, Any]:
         },
         "risk": checkpoint.risk.level.value,
         "causes": [cause.value for cause in checkpoint.risk.causes],
+    }
+
+
+def heatmap_response(heatmap: Heatmap) -> dict[str, Any]:
+    return {
+        "start": utc_iso(heatmap.start),
+        "hours": HOURS,
+        "cell_deg": heatmap.cell_deg,
+        "cells": [{"coord": _coord(cell.coord), "risk": list(cell.risk)} for cell in heatmap.cells],
     }
