@@ -45,7 +45,7 @@ The full trees and coding rules are in the root `CLAUDE.md`, which every agent l
 | `backend/` (all except below) | Backend |
 | `backend/trips/domain/grid.py`, `backend/trips/services/heatmap.py` | Heatmap & Performance |
 | `backend/trips/tests/api/test_acceptance.py` | Reviewer/QA |
-| `backend/Dockerfile` | Deployment |
+| `backend/Dockerfile`, `backend/.dockerignore` | Deployment |
 | `frontend/` (all except below) | Frontend |
 | `frontend/src/features/heatmap/` | Heatmap & Performance |
 | `.github/workflows/ci.yml`, `render.yaml`, `frontend/vercel.json`, README deploy section | Deployment |

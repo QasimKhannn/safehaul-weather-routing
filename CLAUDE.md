@@ -34,6 +34,7 @@ backend/
       types.py       dataclasses: Checkpoint, Weather, RouteSummary, ...
       units.py       km/h→mph, mm→in, cm→in
       risk.py        thresholds + load rules (RK-*)
+      geometry.py    polyline simplification (≤10 m, contract)
       checkpoints.py positions along a route + ETA interpolation (CP-*)
       ranking.py     route summaries, ranking, reason (RC-*)
       grid.py        corridor grid geometry (HM-1)

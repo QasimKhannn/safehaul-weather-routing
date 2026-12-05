@@ -63,7 +63,7 @@ Geocodes, gets 3 routes, places checkpoints, fetches weather at each checkpoint 
   "recommendation": {
     "route_id": "A",
     "do_not_travel": false,
-    "reason": "Fewest Severe miles (0 vs 25 on Route C)."
+    "reason": "Fewer Severe miles than Route B (0 vs 25)."
   },
   "routes": [
     {
@@ -117,6 +117,8 @@ Field notes:
 - `checkpoints` always include origin (mile 0) and destination (last, at `distance_mi`).
 - `forecast_time` is the forecast hour nearest `eta`.
 - When the forecast is missing: `weather` is `null`, `forecast_time` is `null` and `risk` is `"unknown"`.
+- `weather.gust_mph` is `null` when only the gust value is missing. Gusts are display-only (PRD RK-3), so the checkpoint is still scored.
+- `reason` compares the recommended route with the runner-up (rank 2) using comparative wording, never superlatives.
 - `causes` lists every factor at the checkpoint's final level. Empty when `risk` is `low` or `unknown`.
 - `summary` miles use the halfway rule (PRD RC-1). `avg_risk` is distance-weighted over known checkpoints, rounded to 2 decimals, and `null` when every checkpoint is unknown.
 - `worst_checkpoint_index`: highest risk; ties go to the earliest mile. `null` if all are unknown.
@@ -165,6 +167,8 @@ Every non-2xx response has this shape:
 |------|--------|------|
 | 400 | `validation_error` | Request body fails the rules above. |
 | 404 | `heatmap_not_found` | Unknown or expired `heatmap_id`. Frontend re-runs the plan. |
+| 404 | `not_found` | Unknown path. |
+| 405 | `method_not_allowed` | Wrong HTTP method for a known path. |
 | 422 | `geocode_failed` | Origin or destination not found. `fields` names which (`origin`, `destination` or both). |
 | 422 | `no_route` | Routing API found no truck route. |
 | 502 | `upstream_error` | Routing, geocoding or weather API failed or timed out. |

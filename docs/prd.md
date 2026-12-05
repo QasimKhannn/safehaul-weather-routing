@@ -51,7 +51,7 @@ Weather depends on where the truck is and when it gets there. If the truck leave
 | ID | Requirement |
 |----|-------------|
 | CP-1 | Checkpoints are placed automatically along each route at the chosen spacing, measured along the road. The driver does not place them. |
-| CP-2 | Origin and destination are always checkpoints. |
+| CP-2 | Origin and destination are always checkpoints. A spacing mark within 1 mi of the destination is dropped, so the destination is never a near-duplicate of the previous checkpoint. |
 | CP-3 | Checkpoint ETA = departure time + driving time to that point, from the routing API. |
 | CP-4 | Weather at a checkpoint uses the forecast hour nearest its ETA. |
 | CP-5 | Changing spacing or departure time recalculates all routes and the recommendation. |
@@ -137,7 +137,7 @@ Load rules (override wind level):
 - Ranking: Route A (0 Severe, 50 High, 7 h) beats C (0 Severe, 75 High, 6 h), which beats B (25 Severe, 0 High, 5 h).
 - A complete route with 10 Severe miles ranks above an incomplete route with 0 Severe miles.
 - An incomplete route with no No Travel checkpoint ranks above a complete route with 50 No Travel miles.
-- A route whose only No Travel checkpoint covers under 0.05 mi still counts as having No Travel.
+- A route whose only No Travel checkpoint covers under 0.05 mi still counts as having No Travel (domain-level test; the planner itself never creates such short coverage, see CP-2).
 - Moving the heatmap slider makes no network request.
 
 ## 7. Known limitations
