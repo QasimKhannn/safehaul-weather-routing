@@ -4,8 +4,8 @@
 
 SafeHaul compares up to 3 truck routes, using the forecast at each checkpoint **for the time the truck gets there**. It applies Spotter's wind, rain, snow and load rules, recommends one route with a reason, and shows a 0–48 h weather heatmap over the corridor.
 
-- **Live app:** _added after deployment_
-- **API:** _added after deployment_ (`GET /api/health`)
+- **Live app:** https://safehaul-weather-routing.vercel.app
+- **API:** https://safehaul-api.onrender.com/api/health (free tier: the first request after idle takes ~50 s to wake)
 - **Walkthrough:** _Loom link_
 
 Stack: React 19 + TypeScript + MUI + MapLibre (Vercel) · Django 5 + DRF (Render, Docker) · HERE truck routing and geocoding · Open-Meteo forecasts · Redis cache (Upstash).
@@ -120,7 +120,7 @@ pnpm lint && pnpm typecheck && pnpm test && pnpm build
 
 ## Deployment
 
-- **Backend:** Render Blueprint (`render.yaml`): Docker web service in Oregon, health check `/api/health`. The image is built from `backend/Dockerfile`; it runs as non-root with gunicorn and dependencies from `uv.lock`.
+- **Backend:** Render Docker web service in Oregon on the free plan, health check `/api/health` (settings also captured in `render.yaml`). The image is built from `backend/Dockerfile`; it runs as non-root with gunicorn and dependencies from `uv.lock`.
 - **Frontend:** Vercel, root directory `frontend/`, config in `frontend/vercel.json`.
 - **Secrets:** `HERE_API_KEY`, `REDIS_URL` and `CORS_ALLOWED_ORIGINS` are set in the Render dashboard, and `VITE_API_BASE_URL` in Vercel.
 - **Weather calls in production:** Open-Meteo's free tier limits requests per IP, and Render's free tier shares outbound IPs with other apps, which used up the daily limit. The backend therefore sends forecast requests through a small Vercel Function (`frontend/api/forecast.ts`) that forwards only to Open-Meteo's forecast endpoint.
