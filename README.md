@@ -6,7 +6,7 @@ SafeHaul compares up to 3 truck routes, using the forecast at each checkpoint **
 
 - **Live app:** https://safehaul-weather-routing.vercel.app
 - **API:** https://safehaul-api.onrender.com/api/health (free tier: the first request after idle takes ~50 s to wake)
-- **Walkthrough:** _Loom link_
+- **Walkthrough:** https://www.loom.com/share/eaa8b930e4c14772854bd63353f231a5
 
 Stack: React 19 + TypeScript + MUI + MapLibre (Vercel) · Django 5 + DRF (Render, Docker) · HERE truck routing and geocoding · Open-Meteo forecasts · Redis cache (Upstash).
 
