@@ -8,6 +8,7 @@ import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import { useState, type SubmitEvent } from 'react'
 import type { PlanRequest, SpacingMi } from '../../api/schemas'
+import { PlaceField } from './PlaceField'
 import {
   initialTripFormValues,
   MAX_LOAD_LB,
@@ -63,29 +64,21 @@ export function TripForm({ onSubmit, loading, serverFieldErrors, hasResults }: T
       spacing={2}
       aria-label="Trip details"
     >
-      <TextField
+      <PlaceField
         label="From"
-        placeholder="City, address or place"
         value={values.origin}
-        onChange={(e) => {
-          update('origin', e.target.value)
+        onChange={(value) => {
+          update('origin', value)
         }}
-        error={Boolean(errorFor('origin'))}
-        helperText={errorFor('origin')}
-        autoComplete="off"
-        required
+        error={errorFor('origin')}
       />
-      <TextField
+      <PlaceField
         label="To"
-        placeholder="City, address or place"
         value={values.destination}
-        onChange={(e) => {
-          update('destination', e.target.value)
+        onChange={(value) => {
+          update('destination', value)
         }}
-        error={Boolean(errorFor('destination'))}
-        helperText={errorFor('destination')}
-        autoComplete="off"
-        required
+        error={errorFor('destination')}
       />
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
         <TextField

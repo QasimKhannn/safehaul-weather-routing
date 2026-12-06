@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import mockPlan from '../mocks/plan-response.json'
 import {
+  placeSuggestionsResponseSchema,
   checkpointSchema,
   errorResponseSchema,
   heatmapResponseSchema,
@@ -304,5 +305,24 @@ describe('errorResponseSchema', () => {
       },
     }
     expect(errorResponseSchema.safeParse(body).success).toBe(true)
+  })
+})
+
+describe('placeSuggestionsResponseSchema', () => {
+  it('accepts the contract example', () => {
+    const body = { suggestions: [{ label: 'Chicago, IL, United States' }] }
+    expect(placeSuggestionsResponseSchema.parse(body)).toEqual(body)
+  })
+
+  it('accepts an empty list', () => {
+    expect(placeSuggestionsResponseSchema.safeParse({ suggestions: [] }).success).toBe(true)
+  })
+
+  it('rejects more than five suggestions and empty labels', () => {
+    const six = { suggestions: Array.from({ length: 6 }, (_, i) => ({ label: `Place ${i}` })) }
+    expect(placeSuggestionsResponseSchema.safeParse(six).success).toBe(false)
+    expect(placeSuggestionsResponseSchema.safeParse({ suggestions: [{ label: '' }] }).success).toBe(
+      false,
+    )
   })
 })

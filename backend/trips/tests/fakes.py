@@ -25,6 +25,8 @@ GEOCODE_FIXTURES = {
     "Blorptown Zzyzzx": "here_geocode_nonsense_blorptown",
 }
 
+AUTOCOMPLETE_FIXTURES = {"chica": "here_autocomplete_chica"}
+
 type Failure = int | type[httpx.RequestError]  # an HTTP status, or an exception to raise
 
 
@@ -40,6 +42,7 @@ class FakeApis:
         self.requests: list[httpx.Request] = []
         self.handlers: dict[str, Callable[[httpx.Request], httpx.Response]] = {
             "geocode.search.hereapi.com": self._geocode,
+            "autocomplete.search.hereapi.com": self._autocomplete,
             "router.hereapi.com": self._routes,
             "api.open-meteo.com": self._weather,
         }
@@ -61,6 +64,10 @@ class FakeApis:
 
     def _geocode(self, request: httpx.Request) -> httpx.Response:
         name = GEOCODE_FIXTURES.get(request.url.params["q"], "here_geocode_not_found")
+        return httpx.Response(200, json=load_fixture(name)["body"])
+
+    def _autocomplete(self, request: httpx.Request) -> httpx.Response:
+        name = AUTOCOMPLETE_FIXTURES.get(request.url.params["q"], "here_autocomplete_nothing")
         return httpx.Response(200, json=load_fixture(name)["body"])
 
     def _routes(self, request: httpx.Request) -> httpx.Response:

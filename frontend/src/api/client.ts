@@ -4,6 +4,7 @@ import {
   errorResponseSchema,
   healthResponseSchema,
   heatmapResponseSchema,
+  placeSuggestionsResponseSchema,
   planResponseSchema,
   type ErrorCode,
   type HeatmapResponse,
@@ -119,4 +120,19 @@ export async function getHeatmap(
 export async function checkHealth(signal?: AbortSignal): Promise<void> {
   if (import.meta.env.DEV && env.useMockApi) return
   await requestJson('/api/health', healthResponseSchema, { method: 'GET', signal })
+}
+
+/** Shortest text worth asking about; the server returns nothing below this anyway. */
+export const MIN_SUGGEST_CHARS = 3
+
+/** GET /api/places/suggest: place labels completing `text`, best first (IN-6). */
+export async function suggestPlaces(text: string, signal: AbortSignal): Promise<string[]> {
+  if (import.meta.env.DEV && env.useMockApi) return []
+  const query = new URLSearchParams({ q: text })
+  const data = await requestJson(
+    `/api/places/suggest?${query.toString()}`,
+    placeSuggestionsResponseSchema,
+    { method: 'GET', signal },
+  )
+  return data.suggestions.map((suggestion) => suggestion.label)
 }

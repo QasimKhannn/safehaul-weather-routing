@@ -111,6 +111,14 @@ export const heatmapResponseSchema = z.object({
 })
 export type HeatmapResponse = z.infer<typeof heatmapResponseSchema>
 
+// --- GET /api/places/suggest (IN-6) ---
+
+export const MAX_PLACE_SUGGESTIONS = 5
+
+export const placeSuggestionsResponseSchema = z.object({
+  suggestions: z.array(z.object({ label: z.string().min(1) })).max(MAX_PLACE_SUGGESTIONS),
+})
+
 export const errorCodeSchema = z.enum([
   'validation_error',
   'heatmap_not_found',

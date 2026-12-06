@@ -2,7 +2,13 @@ import httpx
 import pytest
 
 from trips.services.exceptions import GeocodeFailedError, UpstreamError
-from trips.services.geocoding import MIN_QUERY_SCORE, geocode, geocode_trip
+from trips.services.geocoding import (
+    MAX_SUGGESTIONS,
+    MIN_QUERY_SCORE,
+    geocode,
+    geocode_trip,
+    suggest_places,
+)
 from trips.tests.fakes import FakeApis, load_fixture
 
 HOST = "geocode.search.hereapi.com"
@@ -185,3 +191,47 @@ def test_geocode_cache_lasts_24_hours(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cache, "set", recording_set)
     geocode(FakeApis().client(), "Denver, CO", "key")
     assert timeouts == [24 * 60 * 60]
+
+
+# --- IN-6: place suggestions --------------------------------------------------------
+
+SUGGEST_HOST = "autocomplete.search.hereapi.com"
+
+
+def test_suggest_places_returns_labels_in_here_order() -> None:
+    apis = FakeApis()
+    labels = suggest_places(apis.client(), "chica", "key")
+    assert labels[:3] == [
+        "Chicago, IL, United States",
+        "Chicago Heights, IL, United States",
+        "Chicago Ridge, IL, United States",
+    ]
+    assert len(labels) <= MAX_SUGGESTIONS
+    params = apis.requests_to(SUGGEST_HOST)[0].url.params
+    assert params["in"] == "countryCode:USA,CAN"
+    assert params["limit"] == str(MAX_SUGGESTIONS)
+
+
+def test_suggest_places_with_no_match_is_empty() -> None:
+    assert suggest_places(FakeApis().client(), "qxzqxzq", "key") == []
+
+
+@pytest.mark.parametrize("query", ["", "ch", "  ch  "])
+def test_short_queries_get_no_suggestions_and_no_here_call(query: str) -> None:
+    apis = FakeApis()
+    assert suggest_places(apis.client(), query, "key") == []
+    assert apis.requests_to(SUGGEST_HOST) == []
+
+
+def test_repeated_query_is_served_from_cache() -> None:
+    apis = FakeApis()
+    first = suggest_places(apis.client(), "chica", "key")
+    again = suggest_places(apis.client(), "  CHICA ", "key")
+    assert again == first
+    assert len(apis.requests_to(SUGGEST_HOST)) == 1
+
+
+def test_suggest_places_maps_here_failure_to_upstream_error() -> None:
+    apis = FakeApis(fail={SUGGEST_HOST: 503})
+    with pytest.raises(UpstreamError):
+        suggest_places(apis.client(), "chica", "key")

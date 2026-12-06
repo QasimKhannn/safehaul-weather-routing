@@ -12,12 +12,18 @@ from trips.services.exceptions import GeocodeFailedError, UpstreamError
 from trips.services.http import get_json
 
 GEOCODE_URL = "https://geocode.search.hereapi.com/v1/geocode"
+AUTOCOMPLETE_URL = "https://autocomplete.search.hereapi.com/v1/autocomplete"
 SERVICE = "geocoding"
 CACHE_TTL_S = 24 * 60 * 60  # places do not move; a day keeps repeat searches off HERE (NF-8)
 # HERE's scoring.queryScore: how much of the query the match explains (0-1). Recorded real
 # queries, typos included ("Denvr, CO"), score 0.99-1.0; fuzzy matches for nonsense score
 # 0.4-0.67 ("Qxzqxz Nowhereplace" -> "Nowhere Pl, Edina, MO" is 0.67). 0.8 sits between.
 MIN_QUERY_SCORE = 0.8
+# Suggestions (IN-6): enough letters to mean something, a short list, and North American
+# trucking only. Repeated prefixes are cached like geocodes, so typing costs few HERE calls.
+MIN_SUGGEST_CHARS = 3
+MAX_SUGGESTIONS = 5
+SUGGEST_COUNTRIES = "countryCode:USA,CAN"
 
 
 class _Position(BaseModel):
@@ -43,6 +49,14 @@ class _GeocodeResponse(BaseModel):
     items: list[_Item]
 
 
+class _SuggestItem(BaseModel):
+    address: _Address
+
+
+class _AutocompleteResponse(BaseModel):
+    items: list[_SuggestItem]
+
+
 @dataclass(frozen=True)
 class Place:
     label: str
@@ -54,11 +68,14 @@ def normalise_query(query: str) -> str:
     return " ".join(query.split()).casefold()
 
 
-def _cache_key(query: str) -> str:
+def _hashed(query: str) -> str:
     # Hashed: user text can hold spaces and symbols that some cache backends reject.
-    digest = hashlib.sha256(normalise_query(query).encode()).hexdigest()
+    return hashlib.sha256(normalise_query(query).encode()).hexdigest()
+
+
+def _cache_key(query: str) -> str:
     # v2: v1 entries were cached before weak matches were rejected (IN-5).
-    return f"geocode:v2:{digest}"
+    return f"geocode:v2:{_hashed(query)}"
 
 
 def geocode(client: httpx.Client, query: str, api_key: str) -> Place | None:
@@ -88,6 +105,30 @@ def geocode(client: httpx.Client, query: str, api_key: str) -> Place | None:
         timeout=CACHE_TTL_S,
     )
     return place
+
+
+def suggest_places(client: httpx.Client, query: str, api_key: str) -> list[str]:
+    """Up to MAX_SUGGESTIONS place labels that complete `query` (IN-6).
+
+    Queries shorter than MIN_SUGGEST_CHARS get no suggestions and no HERE call. A picked
+    label is geocoded at plan time like any typed text, so suggestions never bypass IN-5.
+    """
+    if len(normalise_query(query)) < MIN_SUGGEST_CHARS:
+        return []
+    key = f"suggest:v1:{_hashed(query)}"
+    cached: list[str] | None = cache.get(key)
+    if cached is not None:
+        return cached
+
+    params = {"q": query, "limit": MAX_SUGGESTIONS, "in": SUGGEST_COUNTRIES, "apiKey": api_key}
+    body = get_json(client, AUTOCOMPLETE_URL, params, SERVICE)
+    try:
+        items = _AutocompleteResponse.model_validate(body).items
+    except ValidationError:
+        raise UpstreamError("The geocoding service returned an unexpected response.") from None
+    labels = list(dict.fromkeys(item.address.label for item in items))
+    cache.set(key, labels, timeout=CACHE_TTL_S)
+    return labels
 
 
 def geocode_trip(

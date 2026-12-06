@@ -71,6 +71,12 @@ class TripRequestSerializer(serializers.Serializer[TripRequest]):
         )
 
 
+class PlaceSuggestQuerySerializer(serializers.Serializer[dict[str, str]]):
+    """`?q=` for place suggestions (IN-6). Same length limit as the trip's place fields."""
+
+    q = serializers.CharField(max_length=200, allow_blank=True, trim_whitespace=True)
+
+
 def utc_iso(moment: datetime) -> str:
     return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 

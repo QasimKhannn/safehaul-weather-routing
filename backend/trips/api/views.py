@@ -4,7 +4,15 @@ from rest_framework.decorators import api_view
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from trips.api.serializers import TripRequestSerializer, heatmap_response, plan_response
+from config.env import env
+from trips.api.serializers import (
+    PlaceSuggestQuerySerializer,
+    TripRequestSerializer,
+    heatmap_response,
+    plan_response,
+)
+from trips.services import http
+from trips.services.geocoding import suggest_places
 from trips.services.heatmap import get_heatmap
 from trips.services.planner import plan_trip
 
@@ -28,3 +36,12 @@ def plan(request: Request) -> Response:
 @api_view(["GET"])
 def heatmap(request: Request, heatmap_id: str) -> Response:
     return Response(heatmap_response(get_heatmap(heatmap_id)))
+
+
+@api_view(["GET"])
+def place_suggestions(request: Request) -> Response:
+    serializer = PlaceSuggestQuerySerializer(data=request.query_params)
+    serializer.is_valid(raise_exception=True)
+    with http.new_client() as client:
+        labels = suggest_places(client, serializer.validated_data["q"], env.here_api_key)
+    return Response({"suggestions": [{"label": label} for label in labels]})

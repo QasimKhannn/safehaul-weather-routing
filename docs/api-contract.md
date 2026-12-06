@@ -147,6 +147,20 @@ Corridor weather grid for hours 0–48 after departure, scored for the request's
 - `risk[h]` is the numeric score (0–4) at hour `h`, or `-1` for unknown. Always 49 entries.
 - The frontend loads this once per search. The slider only redraws; it makes no request.
 
+## 4. `GET /api/places/suggest?q={text}`
+
+Place suggestions while the user types origin or destination (IN-6). Backed by HERE Autocomplete, limited to the US and Canada.
+
+### Response 200
+
+```json
+{ "suggestions": [ { "label": "Chicago, IL, United States" } ] }
+```
+
+- At most 5 suggestions, best first. Queries under 3 characters return `[]` without calling HERE.
+- A picked `label` is sent to `/api/trips/plan` as plain text and geocoded there like anything typed.
+- `q` is required, at most 200 characters (`validation_error` otherwise). HERE failures are `upstream_error`.
+
 ## Errors
 
 Every non-2xx response has this shape:

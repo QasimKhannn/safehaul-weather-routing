@@ -1,0 +1,208 @@
+{
+  "host": "autocomplete.search.hereapi.com",
+  "path": "/v1/autocomplete",
+  "params": {
+    "q": "chica",
+    "limit": 5,
+    "in": "countryCode:USA,CAN"
+  },
+  "status": 200,
+  "body": {
+    "items": [
+      {
+        "title": "United States, IL, 60602, Chicago",
+        "id": "here:cm:namedplace:21002647",
+        "language": "en",
+        "resultType": "locality",
+        "localityType": "city",
+        "address": {
+          "label": "Chicago, IL, United States",
+          "countryCode": "USA",
+          "countryName": "United States",
+          "stateCode": "IL",
+          "state": "Illinois",
+          "county": "Cook",
+          "city": "Chicago",
+          "postalCode": "60602"
+        },
+        "highlights": {
+          "title": [
+            {
+              "start": 26,
+              "end": 31
+            }
+          ],
+          "address": {
+            "label": [
+              {
+                "start": 0,
+                "end": 5
+              }
+            ],
+            "city": [
+              {
+                "start": 0,
+                "end": 5
+              }
+            ]
+          }
+        }
+      },
+      {
+        "title": "United States, IL, 60411, Chicago Heights",
+        "id": "here:cm:namedplace:21002648",
+        "language": "en",
+        "resultType": "locality",
+        "localityType": "city",
+        "address": {
+          "label": "Chicago Heights, IL, United States",
+          "countryCode": "USA",
+          "countryName": "United States",
+          "stateCode": "IL",
+          "state": "Illinois",
+          "county": "Cook",
+          "city": "Chicago Heights",
+          "postalCode": "60411"
+        },
+        "highlights": {
+          "title": [
+            {
+              "start": 26,
+              "end": 31
+            }
+          ],
+          "address": {
+            "label": [
+              {
+                "start": 0,
+                "end": 5
+              }
+            ],
+            "city": [
+              {
+                "start": 0,
+                "end": 5
+              }
+            ]
+          }
+        }
+      },
+      {
+        "title": "United States, IL, 60415, Chicago Ridge",
+        "id": "here:cm:namedplace:21002649",
+        "language": "en",
+        "resultType": "locality",
+        "localityType": "city",
+        "address": {
+          "label": "Chicago Ridge, IL, United States",
+          "countryCode": "USA",
+          "countryName": "United States",
+          "stateCode": "IL",
+          "state": "Illinois",
+          "county": "Cook",
+          "city": "Chicago Ridge",
+          "postalCode": "60415"
+        },
+        "highlights": {
+          "title": [
+            {
+              "start": 26,
+              "end": 31
+            }
+          ],
+          "address": {
+            "label": [
+              {
+                "start": 0,
+                "end": 5
+              }
+            ],
+            "city": [
+              {
+                "start": 0,
+                "end": 5
+              }
+            ]
+          }
+        }
+      },
+      {
+        "title": "United States, MN, 55606, Chicago Bay",
+        "id": "here:cm:namedplace:21113945",
+        "language": "en",
+        "resultType": "locality",
+        "localityType": "city",
+        "address": {
+          "label": "Chicago Bay, MN, United States",
+          "countryCode": "USA",
+          "countryName": "United States",
+          "stateCode": "MN",
+          "state": "Minnesota",
+          "county": "Cook",
+          "city": "Chicago Bay",
+          "postalCode": "55606"
+        },
+        "highlights": {
+          "title": [
+            {
+              "start": 26,
+              "end": 31
+            }
+          ],
+          "address": {
+            "label": [
+              {
+                "start": 0,
+                "end": 5
+              }
+            ],
+            "city": [
+              {
+                "start": 0,
+                "end": 5
+              }
+            ]
+          }
+        }
+      },
+      {
+        "title": "United States, IL, Chicago, W Chicago Ave",
+        "id": "here:af:street:-btNPvhFiufs0XHAV4.opC",
+        "language": "en",
+        "resultType": "street",
+        "address": {
+          "label": "W Chicago Ave, Chicago, IL, United States",
+          "countryCode": "USA",
+          "countryName": "United States",
+          "stateCode": "IL",
+          "state": "Illinois",
+          "county": "Cook",
+          "city": "Chicago",
+          "street": "W Chicago Ave"
+        },
+        "highlights": {
+          "title": [
+            {
+              "start": 30,
+              "end": 35
+            }
+          ],
+          "address": {
+            "label": [
+              {
+                "start": 2,
+                "end": 7
+              }
+            ],
+            "street": [
+              {
+                "start": 2,
+                "end": 7
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

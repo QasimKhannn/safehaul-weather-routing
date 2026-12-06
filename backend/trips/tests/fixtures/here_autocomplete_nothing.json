@@ -1,0 +1,13 @@
+{
+  "host": "autocomplete.search.hereapi.com",
+  "path": "/v1/autocomplete",
+  "params": {
+    "q": "qxzqxzq",
+    "limit": 5,
+    "in": "countryCode:USA,CAN"
+  },
+  "status": 200,
+  "body": {
+    "items": []
+  }
+}

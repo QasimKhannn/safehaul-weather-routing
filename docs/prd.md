@@ -37,6 +37,7 @@ Weather depends on where the truck is and when it gets there. If the truck leave
 | IN-3 | Load weight in lb, a positive number. |
 | IN-4 | Checkpoint spacing: 10, 25 or 50 miles. Default 25. |
 | IN-5 | Invalid or ungeocodable inputs show a clear error next to the field. |
+| IN-6 | While typing origin or destination, the form suggests matching places (US and Canada) to pick from. |
 
 ### 4.2 Routes
 
