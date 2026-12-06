@@ -6,6 +6,7 @@ import Paper from '@mui/material/Paper'
 import { useTheme } from '@mui/material/styles'
 import {
   Map as MapLibreMap,
+  FullscreenControl,
   NavigationControl,
   Popup,
   type GeoJSONSource,
@@ -187,6 +188,11 @@ export function MapView({
       attributionControl: { compact: true },
     })
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
+    // The map's parent box, so the heatmap card and legend stay on screen in full screen.
+    map.addControl(
+      new FullscreenControl({ container: container.parentElement ?? container }),
+      'top-right',
+    )
     map.on('error', (event) => {
       console.error('Map error', event.error)
       if (!map.isStyleLoaded()) setMapFailed(true)
