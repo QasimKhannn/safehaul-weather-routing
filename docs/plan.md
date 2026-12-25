@@ -6,17 +6,17 @@ Builds what `docs/prd.md` specifies, against `docs/api-contract.md`. Requirement
 
 | Piece | Choice | Why | Free-tier limits that matter |
 |-------|--------|-----|------------------------------|
-| Backend | Django 5 + Django REST Framework, managed with uv | Required by brief; DRF serializers validate input; uv gives a locked, reproducible install. | — |
+| Backend | Django 5 + Django REST Framework, managed with uv | DRF serializers validate input; uv gives a locked, reproducible install. | — |
 | Quality tooling | Backend: ruff, mypy, pytest. Frontend: ESLint, Prettier, Vitest. CI: GitHub Actions | Standard tools, run on every push, so quality is checked rather than claimed. | GitHub Actions: free for public repos. |
-| Backend cache | Redis via `django-redis`; fallback: Django database cache on local SQLite | Holds weather responses and heatmap grids across gunicorn workers. Redis is a listed bonus in the job description; the fallback means it can't break the app. No models needed. | Render Key Value free instance (or Upstash free). Confirm size and limits in Phase 0. |
-| Frontend | Vite + React + TypeScript (strict) | Required by brief; fast dev and build. | — |
+| Backend cache | Redis via `django-redis`; fallback: Django database cache on local SQLite | Holds weather responses and heatmap grids across gunicorn workers. The fallback means a Redis outage can't break the app. No models needed. | Render Key Value free instance (or Upstash free). Confirm size and limits in Phase 0. |
+| Frontend | Vite + React + TypeScript (strict) | Fast dev and build. | — |
 | Response validation | Zod | Validates API responses against the contract in the frontend. | — |
-| UI components | Material UI (MUI) | Named in Spotter's job description; gives consistent spacing, responsive layout and a ready slider. | — |
+| UI components | Material UI (MUI) | Gives consistent spacing, responsive layout and a ready slider. | — |
 | Map | MapLibre GL JS + OpenFreeMap tiles | WebGL map, smooth with many features; tiles need no key. | No key or quota for OpenFreeMap. |
 | Routing | HERE Routing v8, `transportMode=truck`, `alternatives=2` | Truck-aware routes and up to 3 options for long trips. | Truck routing: 5,000/month free on the Base plan (card on file); a no-card Limited plan is reported at 1,000/day. Confirm in Phase 0. |
 | Geocoding | HERE Geocoding & Search v7 | Same key as routing. | Covered by the same HERE plan. Confirm in Phase 0. |
 | Weather | Open-Meteo Forecast API | No key, hourly wind, gusts, rain, showers and snowfall, up to 16 days, many locations per request. | Non-commercial; < 10,000 calls/day, 5,000/hour, 600/minute. Calls are weighted (more variables or days count as more than 1). |
-| Hosting | Backend on Render (free web service, built from a Dockerfile), frontend on Vercel (Hobby) | Free and simple to deploy from GitHub. Docker is a listed bonus and gives the same build locally and on Render. | Render free instances sleep when idle, so the first request is slow. |
+| Hosting | Backend on Render (free web service, built from a Dockerfile), frontend on Vercel (Hobby) | Free and simple to deploy from GitHub. Docker gives the same build locally and on Render. | Render free instances sleep when idle, so the first request is slow. |
 
 Not used:
 - **GCP:** needs a billing account; Render is enough.
@@ -28,7 +28,7 @@ Rejected:
 - **Google Routes:** needs billing and has no truck mode.
 
 Routing notes:
-- Load weight is used only for the risk rules (as the brief defines). Routing uses HERE's default truck profile.
+- Load weight is used only for the risk rules (PRD RK). Routing uses HERE's default truck profile.
 - ETAs ignore rest breaks (PRD section 7).
 
 Weather notes:
@@ -107,7 +107,6 @@ Each phase ends with Reviewer/QA running the tests and checking "done when".
 | 4 | Frontend: form, map, routes, checkpoints, summaries, recommendation (starts on the mock JSON, then the live API); clarity pass: weather icons, trip timeline, plain summary, risk legend (UI-7..9) | Frontend | 3 h | UI-1..6 visible with live data, built with MUI; Zod validates every response; loading and error states shown; layout checked at desktop and mobile widths with consistent spacing and alignment (NF-7). |
 | 5 | Heatmap: `heatmap.py`, `GET /api/trips/heatmap/{id}`, map layer + 0–48 h slider | Heatmap & Performance | 2.5 h | Slider drags smoothly through 49 hours with zero network requests (checked in DevTools); colours match checkpoint colours. |
 | 6 | Deploy + README + QA pass | Deployment, Reviewer/QA | 1.5 h | Hosted app works from a fresh browser; backend deploys from the Dockerfile; README lists setup, env vars, every PRD decision, the caching approach, the stateless-by-design note and a short "How this was built" section on the AI-assisted workflow (docs/prd.md → plan.md → api-contract.md); all tests pass in CI or locally with output shown. |
-| 7 | Loom walkthrough (5–10 min) | You | 1 h | Recorded: demo, the logic and its tests, the decisions on brief gaps. |
 
 Phases 1–3 (backend) and 4 (frontend on mocks) can run in parallel after Phase 0. Phase 5 needs Phase 3's weather module.
 
@@ -116,12 +115,12 @@ Phases 1–3 (backend) and 4 (frontend on mocks) can run in parallel after Phase
 | Risk | Impact | Handling |
 |------|--------|----------|
 | HERE free plan doesn't include truck routing without a card, or returns < 3 routes | Can't meet RT-1 | Check in Phase 0. Fewer routes → waypoint fallback (RT-2). No access → Mapbox Directions (driving profile, documented as not truck-specific). |
-| Open-Meteo quota: long trips at 10-mile spacing plus a 300-cell grid make many weighted calls | Errors during review or Loom | Batch requests, cache 30 min, request only the 5 needed variables and only the days needed, cap the grid. Measure call weight in Phase 3. |
-| Boundary bugs in risk bands (exactly 25, 0.25, 1.00, 30,000 lb) | Wrong scores; costs the 40% logic score | Table-driven unit tests for every boundary (Phase 1) before any API work. |
+| Open-Meteo quota: long trips at 10-mile spacing plus a 300-cell grid make many weighted calls | Errors during use | Batch requests, cache 30 min, request only the 5 needed variables and only the days needed, cap the grid. Measure call weight in Phase 3. |
+| Boundary bugs in risk bands (exactly 25, 0.25, 1.00, 30,000 lb) | Wrong scores | Table-driven unit tests for every boundary (Phase 1) before any API work. |
 | ETA drift from treating speed as constant | Wrong forecast hour at checkpoints | Interpolate per routing step, not per route. |
 | Time zones: trips cross zones; departure entered in local time | Off-by-hours forecasts | Departure sent with offset; backend works in UTC; frontend formats in the browser's zone. |
 | Checkpoint ETA beyond the forecast range | Missing weather | Departure limited to 7 days ahead; any missing hour → `unknown` + warning, never Low. |
-| Heatmap stutters with many cells | Costs the 40% UI score | Flat hour properties + `setPaintProperty`, about 300-cell cap, no refetch on slide. |
-| Render cold start (slow first request) | Reviewer sees a slow or failed first load | Health ping on page load with a visible "Waking server…" state; warm it before recording. |
+| Heatmap stutters with many cells | Poor map experience | Flat hour properties + `setPaintProperty`, about 300-cell cap, no refetch on slide. |
+| Render cold start (slow first request) | User sees a slow or failed first load | Health ping on page load with a visible "Waking server…" state. |
 | Redis unavailable or free instance limits hit | Slower searches; heatmap entry lost | `IGNORE_EXCEPTIONS` keeps requests working; no `REDIS_URL` → SQLite cache; lost heatmap → frontend re-runs the plan. |
 | Upstream API timeouts | Unclear failures | 10 s timeouts, `upstream_error` with a clear message, frontend retry button. |

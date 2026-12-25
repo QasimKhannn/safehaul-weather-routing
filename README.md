@@ -2,11 +2,10 @@
 
 **"If I leave at this time with this load, which route is safest?"**
 
-SafeHaul compares up to 3 truck routes, using the forecast at each checkpoint **for the time the truck gets there**. It applies Spotter's wind, rain, snow and load rules, recommends one route with a reason, and shows a 0–48 h weather heatmap over the corridor.
+SafeHaul compares up to 3 truck routes, using the forecast at each checkpoint **for the time the truck gets there**. It applies wind, rain, snow and load rules, recommends one route with a reason, and shows a 0–48 h weather heatmap over the corridor.
 
 - **Live app:** https://safehaul-weather-routing.vercel.app
 - **API:** https://safehaul-api.onrender.com/api/health (free tier: the first request after idle takes ~50 s to wake)
-- **Walkthrough:** https://www.loom.com/share/eaa8b930e4c14772854bd63353f231a5
 
 Stack: React 19 + TypeScript + MUI + MapLibre (Vercel) · Django 5 + DRF (Render, Docker) · HERE truck routing and geocoding · Open-Meteo forecasts · Redis cache (Upstash).
 
@@ -20,7 +19,7 @@ Stack: React 19 + TypeScript + MUI + MapLibre (Vercel) · Django 5 + DRF (Render
 6. **Ranking and recommendation** (below), with a reason that compares the winner to the runner-up, e.g. "Fewer Severe miles than Route B (0 vs 50)."
 7. **Heatmap:** a corridor grid of about 300 cells is scored for every hour from departure to +48 h. It loads once per search, and the slider only changes the layer's paint expression, so dragging it makes **no network requests**.
 
-### Risk rules (from the brief)
+### Risk rules
 
 | Condition | Low | Moderate | High | Severe | No Travel |
 |---|---|---|---|---|---|
@@ -30,15 +29,15 @@ Stack: React 19 + TypeScript + MUI + MapLibre (Vercel) · Django 5 + DRF (Render
 
 Load rules: wind ≥ 55 mph → No Travel; 45–54 mph with load > 30,000 lb → No Travel; 35–44 mph with load > 40,000 lb → Severe.
 
-## Decisions on gaps in the brief
+## Design decisions
 
-| Gap | Decision | Why |
+| Case | Decision | Why |
 |---|---|---|
 | Band edges overlap (e.g. rain 0.25 is in two bands) | A value on a band's lower bound belongs to that band (rain 0.25 → High). Rain 1.00 and snow 3.0 stay Severe, because No Travel is "> ". | One reading, applied everywhere, tested at every boundary. |
 | How many miles a checkpoint "covers" | Halfway to each neighbouring checkpoint. | Each stretch of road is counted exactly once. |
-| Ranking ignores No Travel and missing data | Two steps go **before** the brief's order: (1) routes with no No Travel checkpoint, then fewest No Travel miles; (2) complete weather data, then fewest Unknown miles. Then the brief's order unchanged: Severe miles → High miles → average risk → travel time. | Known danger outranks missing data, and missing data must not look safe. A route through No Travel is never recommended over one without. |
+| Ranking with No Travel or missing data | Two steps come first: (1) routes with no No Travel checkpoint, then fewest No Travel miles; (2) complete weather data, then fewest Unknown miles. Then: Severe miles → High miles → average risk → travel time. | Known danger outranks missing data, and missing data must not look safe. A route through No Travel is never recommended over one without. |
 | Every route has No Travel | "Do not travel at this time", and no recommendation. | A recommendation would be unsafe. |
-| Gusts | Shown, not scored. | The brief's wind table is sustained wind. |
+| Gusts | Shown, not scored. | The wind table uses sustained wind. |
 | Spacing mark within 1 mi of the destination | Dropped. | Prevents a near-duplicate last checkpoint. |
 | Departure range | Now − 15 min to now + 7 days. | Forecast hours later than that get unreliable or are missing. |
 
@@ -130,7 +129,7 @@ pnpm lint && pnpm typecheck && pnpm test && pnpm build
 
 - ETAs ignore hours-of-service rest breaks, so long trips may arrive later than shown.
 - Weather is sampled at checkpoints; road between checkpoints takes the nearer checkpoint's risk.
-- Routing uses HERE's default truck profile. Load weight is used only for the brief's risk rules.
+- Routing uses HERE's default truck profile. Load weight is used only for the risk rules.
 - Open-Meteo's free tier allows about 10,000 calls a day, and a new heatmap corridor uses up to about 300, so a few dozen new corridors a day. Repeat searches are cached.
 - The MapLibre chunk is over 1 MB. It is split into its own vendor chunk so browsers cache it between deploys. It isn't lazy-loaded, because the map is the main view.
 
@@ -138,8 +137,8 @@ pnpm lint && pnpm typecheck && pnpm test && pnpm build
 
 The work followed a spec-first, AI-assisted workflow:
 
-1. The brief became `docs/prd.md`, with requirement IDs and acceptance criteria.
+1. The requirements went into `docs/prd.md`, with requirement IDs and acceptance criteria.
 2. `docs/plan.md` set the stack, ownership and phases.
 3. `docs/api-contract.md` fixed the API that both sides built against.
 
-Separate Claude Code agents then built the work in phases: backend, frontend, heatmap and performance, and deployment. A QA agent reviewed each round against the PRD and wrote the acceptance tests. Every phase had to pass the same lint, type, test and build checks as CI. I reviewed each phase report, made the calls on gaps in the brief, and verified the results by hand.
+Separate Claude Code agents then built the work in phases: backend, frontend, heatmap and performance, and deployment. A QA agent reviewed each round against the PRD and wrote the acceptance tests. Every phase had to pass the same lint, type, test and build checks as CI. I reviewed each phase report, made the open design decisions, and verified the results by hand.

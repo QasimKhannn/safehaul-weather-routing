@@ -1,6 +1,6 @@
 # SafeHaul: rules for every agent
 
-Weather-aware truck routing (React + Django) for the Spotter assessment.
+Weather-aware truck routing (React + Django).
 
 Read before any work: `docs/prd.md` (what), `docs/plan.md` (how, who owns what), `docs/api-contract.md` (the API both sides build against), `docs/diagrams.md`.
 

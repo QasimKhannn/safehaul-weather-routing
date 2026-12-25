@@ -1,8 +1,6 @@
 # PRD: SafeHaul — Weather-Aware Truck Routing
 
-Source: Spotter full stack assessment brief (`docs/fs-assessment-spotter.pdf`).
-
-Stack (required by the brief): **React** frontend, **Django** backend. Third-party APIs for routing, geocoding and weather. The frontend uses Material UI, the stack named in Spotter's job description.
+Stack: **React** frontend, **Django** backend. Third-party APIs for routing, geocoding and weather. The frontend uses Material UI.
 
 ## 1. Problem
 
@@ -13,7 +11,7 @@ Weather depends on where the truck is and when it gets there. If the truck leave
 ## 2. Goals
 
 - Compare 3 routes using the forecast at each checkpoint for the truck's arrival time there.
-- Apply Spotter's risk and load rules exactly.
+- Apply the risk and load rules exactly.
 - Recommend one route and say why.
 - Show routes, checkpoints and a 0–48 h weather heatmap on a smooth, fast map.
 
@@ -87,7 +85,7 @@ Load rules (override wind level):
 | RC-1 | Each checkpoint's risk covers the road halfway to the neighbouring checkpoints on either side. |
 | RC-2 | Per route: No Travel miles, Severe miles, High miles, average risk, travel time. |
 | RC-3 | Average risk is distance-weighted, scored Low = 0, Moderate = 1, High = 2, Severe = 3, No Travel = 4. |
-| RC-4 | Rank routes by, in order: (1) routes without any No Travel checkpoint before routes with one, then fewest No Travel miles; (2) complete routes before incomplete ones (RC-6), then fewest Unknown miles; (3) fewest Severe miles; (4) fewest High miles; (5) lowest average risk; (6) shortest travel time. Steps 3–6 are the brief's order unchanged. Steps 1–2 are our additions, because the brief's ranking mentions neither No Travel nor missing data. Known danger (No Travel) outranks missing data, so a route through No Travel conditions is never preferred over one without. |
+| RC-4 | Rank routes by, in order: (1) routes without any No Travel checkpoint before routes with one, then fewest No Travel miles; (2) complete routes before incomplete ones (RC-6), then fewest Unknown miles; (3) fewest Severe miles; (4) fewest High miles; (5) lowest average risk; (6) shortest travel time. Steps 1–2 come first because known danger and missing data must not look safe. Known danger (No Travel) outranks missing data, so a route through No Travel conditions is never preferred over one without. |
 | RC-5 | If every route has at least one No Travel checkpoint, show "Do not travel at this time" and recommend none. |
 | RC-6 | A route with any Unknown checkpoint is marked incomplete. If every route is incomplete, a warning is shown. Average risk excludes Unknown checkpoints and is null when every checkpoint is Unknown. The route flags "has No Travel" and "incomplete" come from checkpoint risk levels, never from rounded mile totals. |
 | RC-7 | Show a one-line reason for the recommendation, e.g. "Avoids 25 Severe miles; 1 h 50 m longer than Route B." |
@@ -112,7 +110,7 @@ Load rules (override wind level):
 |----|-------------|
 | HM-1 | Heatmap covers a corridor around all routes. |
 | HM-2 | Slider runs 0–48 h; hour 0 is the departure time. |
-| HM-3 | The heatmap shows forecast weather (wind, rain, snow) across the corridor, coloured on the brief's risk scale for the entered load, using the same colours as checkpoints. |
+| HM-3 | The heatmap shows forecast weather (wind, rain, snow) across the corridor, coloured on the same risk scale for the entered load, using the same colours as checkpoints. |
 | HM-4 | All 48 hours load once per search. Moving the slider only redraws; it makes no network request. |
 
 ## 5. Non-functional requirements
@@ -150,13 +148,3 @@ Load rules (override wind level):
 
 - GitHub repository with README documenting the decisions above.
 - Hosted application.
-- 5–10 minute Loom walkthrough.
-
-## 9. Evaluation mapping
-
-| Weight | Area | Covered by |
-|--------|------|------------|
-| 40% | Routes, weather, risk, recommendation | 4.2–4.5, NF-5, section 6 |
-| 40% | UI, map, heatmap smoothness and performance | 4.6, 4.7, NF-1, NF-7, NF-8 |
-| 15% | Code quality | NF-4, NF-6 |
-| 5% | Docs and walkthrough | Section 8 |

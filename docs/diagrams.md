@@ -112,7 +112,7 @@ flowchart TD
   R6 --> P
 ```
 
-Each step only breaks ties left by the step before it. Steps 1–2 are our additions (PRD RC-4): known danger first, then missing data. Steps 3–6 are the brief's order.
+Each step only breaks ties left by the step before it. Steps 1–2 (PRD RC-4) put known danger first, then missing data. Steps 3–6 compare risk miles, average risk and travel time.
 
 ## 6. Two weather views on the map
 
